@@ -8,12 +8,9 @@
   );
 </script>
 
-<p class={["clock", left <= 10 && "late"]} role="timer">
-  {#if room.state?.paused}{t("paused")},{/if}
-  {#if left > 0}
-    <span class="hidden">{t("time")}</span>
-    {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-  {:else}
-    {t("timeUp")}
-  {/if}
+<p class={["clock", left <= 10 && "late", room.state?.paused && "still"]} role="timer">
+  <span class="hidden">{t("time")}</span>
+  {#if room.state?.paused}{t("paused")}
+  {:else if left > 0}{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+  {:else}<small>{t("timeUp")}</small>{/if}
 </p>

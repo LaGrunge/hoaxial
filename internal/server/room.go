@@ -38,6 +38,7 @@ var (
 	errName    = errors.New("bad_name")
 	errTaken   = errors.New("name_taken")
 	errAvatar  = errors.New("bad_avatar")
+	errWorn    = errors.New("avatar_taken")
 	errHost    = errors.New("host_only")
 	errPlayers = errors.New("wrong_player_count")
 	errMove    = errors.New("invalid")
@@ -143,12 +144,18 @@ func (r *Room) Join(name, avatar string) (string, error) {
 		return "", errFull
 	case slices.ContainsFunc(r.members, func(m *member) bool { return strings.EqualFold(m.name, name) }):
 		return "", errTaken
+	case r.worn(avatar):
+		return "", errWorn
 	}
 	m := &member{token: rand.Text(), name: name, avatar: avatar, left: time.Now()}
 	r.members = append(r.members, m)
 	r.lastUsed = time.Now()
 	r.changed()
 	return m.token, nil
+}
+
+func (r *Room) worn(avatar string) bool {
+	return slices.ContainsFunc(r.members, func(m *member) bool { return m.avatar == avatar })
 }
 
 func (r *Room) index(token string) int {
@@ -281,6 +288,9 @@ func (r *Room) apply(p int, m Move) error {
 		}
 		if !avatarID.MatchString(m.Avatar) {
 			return errAvatar
+		}
+		if r.worn(m.Avatar) {
+			return errWorn
 		}
 		r.members[p].avatar = m.Avatar
 		return nil
@@ -507,5 +517,9 @@ func (r *Room) listing() (Listing, bool) {
 func (r *Room) info() RoomInfo {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return RoomInfo{r.code, r.game != nil, len(r.members) == game.MaxPlayers}
+	info := RoomInfo{r.code, r.game != nil, len(r.members) == game.MaxPlayers, []string{}}
+	for _, m := range r.members {
+		info.Avatars = append(info.Avatars, m.avatar)
+	}
+	return info
 }

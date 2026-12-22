@@ -228,9 +228,10 @@ func (s *Server) find(w http.ResponseWriter, r *http.Request) *Room {
 
 // RoomInfo tells a phone whether it can join.
 type RoomInfo struct {
-	Code    string `json:"code"`
-	Started bool   `json:"started"`
-	Full    bool   `json:"full"`
+	Code    string   `json:"code"`
+	Started bool     `json:"started"`
+	Full    bool     `json:"full"`
+	Avatars []string `json:"avatars"` // already taken
 }
 
 func (s *Server) look(w http.ResponseWriter, r *http.Request) {

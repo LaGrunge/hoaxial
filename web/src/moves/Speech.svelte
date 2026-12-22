@@ -1,5 +1,7 @@
 <script lang="ts">
+  import Card from "../Card.svelte";
   import type { PlayerView } from "../lib/game.gen";
+  import { avatar } from "../lib/people";
   import { t } from "../lib/i18n.svelte";
   import type { Room } from "../lib/net.svelte";
 
@@ -20,39 +22,38 @@
 
 {#each me.returned ?? [] as c (c.text)}<p class="muted">{t("returned", c.text)}</p>{/each}
 {#if side < 0}
-  <h2>{t("speaks", table.players[table.speaker!])}</h2>
-  <p>{t("listen")}</p>
+  <div class="listen">
+    <div class="portrait">{@html avatar(room.state!.seats[table.speaker!].avatar)}</div>
+    <h2>{t("speaks", table.players[table.speaker!])}</h2>
+    <p>{t("listen")}</p>
+  </div>
 {:else}
   <h2>{speaking ? t("youSpeak") : table.step < 2 && !(side === 0 && table.step > 0) ? t("youNext") : t("speaks", table.players[table.speaker!])}</h2>
   {#if speaking}<p>{t(table.step < 2 ? "firstTask" : "replyTask")}</p>{/if}
   <p class="thesis"><strong>{t(side === 0 ? "pro" : "con")}.</strong> {t("resolved")} {table.thesis.text}</p>
 
   {#if me.modifier}
-    <div class="card modifier">
-      <small>{t("mustSay")}, {me.modifier.value}</small>
-      {me.modifier.text}
-      {#if revealed}<strong>{t("itsTrue")}</strong>{/if}
-    </div>
+    <Card card={me.modifier} label={t("mustSay")} truth={revealed} />
     {#if speaking && !revealed}<button onclick={() => room.send({ type: "reveal" })}>{t("said")}</button>{/if}
   {/if}
   {#each own.filter((c) => c.kind === "complication") as c (c.id)}
-    <div class="card complication"><small>{t("obey")}</small>{c.text}</div>
+    <Card card={c} label={t("obey")} />
   {/each}
   {#if own.some((c) => c.kind === "fact")}
     <fieldset disabled={!speaking}>
       <legend>{speaking ? t("markFacts") : t("fact")}</legend>
       {#each own.filter((c) => c.kind === "fact") as c (c.id)}
-        <label class="check card fact">
+        <label class="check">
           {#if speaking}<input type="checkbox" checked={marked.includes(c.id)} onchange={() => toggle(c.id)} />{/if}
-          <span>{c.text}</span>
+          <Card card={c} />
         </label>
       {/each}
     </fieldset>
   {/if}
   {#if me.trick}
-    <div class="card trick">
+    <div class="leaf trick">
       <small>{t("yourTrick")}</small>
-      <strong>{me.trick}</strong>
+      <h3>{me.trick}</h3>
       <p>{tricks[me.trick] ?? ""}</p>
       {#if speaking}
         <label class="check">

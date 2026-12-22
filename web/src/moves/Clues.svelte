@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Card from "../Card.svelte";
   import type { PlayerView } from "../lib/game.gen";
   import { t } from "../lib/i18n.svelte";
   import type { Room } from "../lib/net.svelte";
@@ -20,7 +21,7 @@
     <fieldset>
       <legend>{t("clueCard")}</legend>
       {#each cards as c (c.id)}
-        <label class={["check", "card", c.kind]}><input type="radio" name="clue" value={`card:${c.id}`} bind:group={pick} /><span>{c.text}</span></label>
+        <label class="check"><input type="radio" name="clue" value={`card:${c.id}`} bind:group={pick} /><Card card={c} /></label>
       {/each}
     </fieldset>
   {/if}
@@ -28,7 +29,7 @@
     <fieldset>
       <legend>{t("clueVoter")}</legend>
       {#each me.voters as p (p)}
-        <label class="check"><input type="radio" name="clue" value={`voter:${p}`} bind:group={pick} />{table.players[p]}</label>
+        <label class="check leaf"><input type="radio" name="clue" value={`voter:${p}`} bind:group={pick} />{table.players[p]}</label>
       {/each}
     </fieldset>
   {/if}

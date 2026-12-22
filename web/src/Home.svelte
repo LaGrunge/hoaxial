@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { avatar } from "./lib/people";
   import { errorText, t } from "./lib/i18n.svelte";
   import { api } from "./lib/net.svelte";
   import type { Listing } from "./lib/server.gen";
@@ -37,6 +38,7 @@
 </script>
 
 <main class="narrow">
+  <div class="yard" aria-hidden="true">{#each ["hood", "bun", "mug", "dog"] as a (a)}<span class="portrait">{@html avatar(a)}</span>{/each}</div>
   <h1>{t("title")}</h1>
   <p>{t("tagline")}</p>
 
@@ -53,7 +55,7 @@
   <section>
     <h2>{t("openRooms")}</h2>
     {#each rooms as r (r.code)}
-      <button class="wide" onclick={() => go(`/r/${r.code}`)}>{t("roomOf", r.host)} <span>{r.players}/{r.max}</span></button>
+      <button class="wide leaf" onclick={() => go(`/r/${r.code}`)}>{t("roomOf", r.host)} <span>{r.players}/{r.max}</span></button>
     {:else}
       <p class="muted">{t("noOpenRooms")}</p>
     {/each}

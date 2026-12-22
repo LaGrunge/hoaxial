@@ -47,7 +47,7 @@ func newCompany(t *testing.T, url string, players int) (code string, tokens []st
 	_, out := post(t, url+"/api/rooms", nil)
 	code = out["code"]
 	for i := range players {
-		status, out := post(t, url+"/api/rooms/"+code+"/join", map[string]string{"name": fmt.Sprint("Игрок ", i), "avatar": "fox"})
+		status, out := post(t, url+"/api/rooms/"+code+"/join", map[string]string{"name": fmt.Sprint("Игрок ", i), "avatar": fmt.Sprint("a", i)})
 		if status != http.StatusCreated {
 			t.Fatalf("join: %d %v", status, out)
 		}
@@ -374,7 +374,7 @@ func room(t *testing.T, players int, timings Timings) (*Room, []string) {
 	t.Cleanup(r.close)
 	var tokens []string
 	for i := range players {
-		token, err := r.Join(fmt.Sprint("P", i), "fox")
+		token, err := r.Join(fmt.Sprint("P", i), fmt.Sprint("a", i))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -390,7 +390,7 @@ func TestJoinRules(t *testing.T) {
 		want         error
 	}{
 		{"  ", "fox", errName}, {strings.Repeat("Щ", 17), "fox", errName}, {"a\u202eb", "fox", errName},
-		{"p1", "fox", errTaken}, {"Новый", "../x", errAvatar}, {strings.Repeat("Щ", 16), "fox", nil}, {"Лишний", "fox", errFull},
+		{"p1", "fox", errTaken}, {"Новый", "../x", errAvatar}, {"Новый", "a0", errWorn}, {strings.Repeat("Щ", 16), "fox", nil}, {"Лишний", "fox", errFull},
 	} {
 		if _, err := r.Join(c.name, c.avatar); !errors.Is(err, c.want) {
 			t.Errorf("%q: %v, want %v", c.name, err, c.want)

@@ -78,7 +78,7 @@
     </div>
   </fieldset>
   {#each (table.cards ?? []).filter((c) => c.kind === "complication") as c (c.id)}
-    <label class="check card complication">
+    <label class="check leaf">
       <input type="checkbox" value={c.side} bind:group={broken} />
       <span><small>{table.players[table.debaters[c.side]]}. {t("brokenQ")}</small>{c.text}</span>
     </label>

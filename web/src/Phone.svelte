@@ -9,7 +9,8 @@
   import SpeechMove from "./moves/Speech.svelte";
   import VoteMove from "./moves/Vote.svelte";
   import type { CardInfo } from "./lib/server.gen";
-  import { errorText, t, type Key } from "./lib/i18n.svelte";
+  import { errorText, lang, t, type Key } from "./lib/i18n.svelte";
+  import { avatar, quip, roleFigure } from "./lib/people";
   import { api, Room, seat } from "./lib/net.svelte";
 
   let { code, token, go }: { code: string; token: string; go: (to: string) => void } = $props();
@@ -54,11 +55,15 @@
 {#if s && room.status !== "gone" && room.status !== "no_seat"}
   <main class="narrow">
     {#if room.error}<p class="error" role="alert">{errorText(room.error)}</p>{/if}
+    {#if s.you !== undefined}
+      <p class="me"><span class="portrait">{@html avatar(s.seats[s.you].avatar)}</span>{s.seats[s.you].name}{#if table}<span>{t("room", code)}</span>{/if}</p>
+    {/if}
     {#if !me || !table}
       <h1>{t("room", code)}</h1>
       <ul class="seats">
         {#each s.seats as p, i (p.name)}
           <li class={{ off: !p.online }}>
+            <span class="portrait">{@html avatar(p.avatar)}</span>
             <span>
               {p.name}{#if i === s.you}, {t("you")}{/if}{#if i === s.host}, {t("host")}{/if}{#if !p.online}, {t("offline")}{/if}
             </span>
@@ -84,15 +89,15 @@
       </header>
 
       {#if table.phase === "over"}
-        <Finale {table} />
+        <div class="leaf"><Finale {table} /></div>
         {#if isHost}<button class="main" onclick={() => room.send({ type: "again" })}>{t("again")}</button>{/if}
       {:else}
         <section class="role">
-          <button class="wide" aria-expanded={roleShown} onclick={() => (roleShown = !roleShown)}>
-            {t("role")} <span>{t(roleShown ? "hide" : "show")}</span>
+          <button class={["curtained", roleShown && "open"]} aria-expanded={roleShown} onclick={() => (roleShown = !roleShown)}>
+            <span class="portrait">{#if roleShown}{@html roleFigure(me.role.name)}{/if}<i></i><i></i></span>
+            <span><b>{roleShown ? me.role.name : t("role")}</b><small>{roleShown ? `«${quip(me.role.name, lang.now)}»` : t("peek")}</small><u>{t(roleShown ? "closeCurtain" : "openCurtain")}</u></span>
           </button>
           {#if roleShown}
-            <h3>{me.role.name}</h3>
             <p>{t("loves", me.role.loves.join(", "))}<br />{t("hates", me.role.hates.join(", "))}</p>
             {#if table.phase !== "clues" && table.phase !== "guess"}<p>{t(`wish${me.wish}` as Key)}</p>{/if}
           {/if}
@@ -105,7 +110,7 @@
             {#if table.phase === "speech"}
               <SpeechMove {room} {me} marked={s.marked ?? []} trickMarked={s.trickMarked ?? false} tricks={box.tricks} />
             {:else if !pending}
-              <p role="status">{t("sent")}</p>
+              <p class="sent" role="status">{t("sent")}</p>
             {:else if table.phase === "cards"}
               <CardsMove {room} {me} />
             {:else if table.phase === "vote"}

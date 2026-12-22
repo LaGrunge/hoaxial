@@ -49,7 +49,8 @@ type Thesis struct {
 	Story   string    `json:"story"`
 	Hero    string    `json:"hero"`
 	Text    string    `json:"text"`
-	Values  [2]string `json:"values"` // indexed by Side
+	Against string    `json:"against"` // what is resolved if the thesis fails
+	Values  [2]string `json:"values"`  // indexed by Side
 	outcome string
 }
 
@@ -68,7 +69,7 @@ func (c caseCard) thesis(condemn bool) Thesis {
 	if condemn {
 		pro, con = con, pro
 	}
-	return Thesis{c.Name, c.Story, c.Hero, pro[0], [2]string{pro[1], con[1]}, c.Outcome}
+	return Thesis{c.Name, c.Story, c.Hero, pro[0], con[0], [2]string{pro[1], con[1]}, c.Outcome}
 }
 
 type cardSet struct {

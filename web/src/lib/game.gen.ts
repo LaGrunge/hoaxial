@@ -34,6 +34,7 @@ export interface Thesis {
   story: string;
   hero: string;
   text: string;
+  against: string; // what is resolved if the thesis fails
   values: string[]; // indexed by Side
 }
 

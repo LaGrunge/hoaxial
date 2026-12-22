@@ -102,6 +102,7 @@ export interface RoomInfo {
   code: string;
   started: boolean;
   full: boolean;
+  avatars: string[]; // already taken
 }
 /**
  * CardInfo is what the box says openly: every role and every fallacy.

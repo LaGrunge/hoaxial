@@ -1,39 +1,38 @@
 <script lang="ts">
+  // The verdict on the television: tokens fall into the boxes, then the stamp lands.
   import type { TableView } from "./lib/game.gen";
-  import { t, type Key } from "./lib/i18n.svelte";
+  import { t } from "./lib/i18n.svelte";
 
   let { table }: { table: TableView } = $props();
   const r = $derived(table.result!);
-  const sides: Key[] = ["pro", "con"];
+  const sides = ["pro", "con"] as const;
+  const resolved = $derived(r.winner === 0 ? table.thesis.text : table.thesis.against);
 </script>
 
-<h2 class="thesis">{t("winner", t(sides[r.winner]))}</h2>
-<p>{t("raised", r.raised.join(", "))}</p>
-<p><strong>{t("outcome")}.</strong> {r.outcome}</p>
-<div class="scroll">
-  <table>
-    <thead>
-      <tr><td></td>{#each sides as side, s (side)}<th scope="col">{t(side)}: {table.players[table.debaters[s]]}</th>{/each}</tr>
-    </thead>
-    <tbody>
-      <tr><th scope="row">{t("judgesVotes")}</th><td>{r.votes[0]}</td><td>{r.votes[1]}</td></tr>
-      <tr><th scope="row">{t("tableVotes")}</th><td>{r.bonus[0]}</td><td>{r.bonus[1]}</td></tr>
-      <tr><th scope="row">{t("speechVotes")}</th><td>{r.speech[0]}</td><td>{r.speech[1]}</td></tr>
-    </tbody>
-  </table>
+<div class="leaf case small">
+  <p class="mini"><b>{t("resolved")}</b> {table.thesis.text}?</p>
+  <div class={["stamp", resolved.length > 26 && "long"]} style:--d={1.9}><small>{t("resolved").replace(":", "")}</small>{resolved}</div>
 </div>
-<ul>
+<div class="boxes">
   {#each sides as side, s (side)}
-    <li>
-      {table.players[table.debaters[s]]}:
-      {#if r.tricks[s].name}
-        {t("trickWas", r.tricks[s].name!)}, {t(r.tricks[s].success ? "trickWorked" : "trickCaught")}
-      {:else}
-        {t("trickHidden")}
-      {/if}{#if r.broken[s]}. {t("brokenWas")}{/if}
-    </li>
+    <div class={["box", side, r.winner === s && "won"]}>
+      {#each { length: r.votes[s] + r.bonus[s] } as _, i (i)}
+        <i class="token" style:--d={0.2 + i * 0.09 + s * 0.05} style:left={`${22 + ((i * 37) % 50)}%`}></i>
+      {/each}
+      <i class="slot"></i>
+      <b>{t(side)}: {table.players[table.debaters[s]]}</b>
+      <em class="pop" style:--d={1.4}>{r.votes[s] + r.bonus[s]}</em>
+      <span>{t("tokens", r.votes[s], r.bonus[s])}. {t("speechTokens", r.speech[s])}</span>
+      <span>
+        {#if r.tricks[s].name}{t("trickWas", r.tricks[s].name!)}, {t(r.tricks[s].success ? "trickWorked" : "trickCaught")}{:else}{t("trickHidden")}{/if}{#if r.broken[s]}. {t("brokenWas")}{/if}
+      </span>
+    </div>
   {/each}
-</ul>
-{#if r.marks?.length}
-  <p>{t("marks")}: {r.marks.map((m) => `${table.players[m.judge]} ${m.tokens[0]}:${m.tokens[1]}`).join(", ")}</p>
-{/if}
+</div>
+<div class="after">
+  <div class="leaf note slap" style:--d={2.7}><b>{t("outcome")}</b> {r.outcome}</div>
+  <div class="leaf note slap" style:--d={3}>
+    <b>{t("raised", r.raised.join(", "))}</b>
+    {#if r.marks?.length}{t("marks")}: {r.marks.map((m) => `${table.players[m.judge]} ${m.tokens[0]}:${m.tokens[1]}`).join(", ")}{/if}
+  </div>
+</div>
