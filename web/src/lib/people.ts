@@ -53,6 +53,14 @@ export const avatars: Record<string, () => string> = {
     pat: p("M32 55 Q50 66 68 55 L71 64 Q50 76 29 64Z M58 66 L70 63 L73 88 H61Z", "oklch(.68 .13 230)") + l("M62 82 h11 M61 76 h11", CW, 2),
     eyes: l("M42 34 q2.500 -3 5 0 M53 34 q2.500 -3 5 0", CI, 1.8),
     head: p("M33 30 Q30 6 50 7 Q70 6 67 30 Q50 22 33 30Z", "oklch(.68 .13 230)") + `<rect x="31" y="23" width="38" height="7" rx="3.500" fill="${CW}"/>` + c(50, 6, 5, CW) }),
+  fish: () => cFig({ sw: "oklch(.5 .09 170)", sk: T2,
+    pat: p("M41 57 L50 68 L59 57Z", CW), mouth: l("M46 46.500 q4 2 8 0", CI, 1.7),
+    head: p("M35 34 Q34 55 50 55 Q66 55 65 34 Q63 43 57 41 Q50 38 43 41 Q37 43 35 34Z", "oklch(.6 .15 45)") + l("M41 29 q3.500 -2 6 0 M53 29 q3.500 -2 6 0", "oklch(.6 .15 45)", 2.2) + l("M46 46 q4 2 8 0", CW, 1.8),
+    prop: c(80, 72, 16, "oklch(.88 .06 220)", `stroke="${CW}" stroke-width="2.500"`) + p("M65.500 68 H94.500 Q96 86 80 87 Q64 86 65.500 68Z", "oklch(.72 .11 225)") + p("M73 76 Q79 69 86 76 Q79 83 73 76Z M85 76 L92 71 V81Z", "oklch(.7 .19 45)") + c(77, 75, 1.2, CI) + `<rect x="70" y="54" width="20" height="4" rx="2" fill="${CW}"/>` }),
+  balloon: () => cFig({ sw: "oklch(.72 .12 350)", sk: T4, back: p("M31 34 Q28 9 50 9 Q72 9 69 34 L72 60 Q50 68 28 60Z", "oklch(.42 .1 30)"),
+    pat: l("M50 60 V80", CW, 2.4) + c(45, 68, 1.8, CW) + c(55, 68, 1.8, CW), mouth: p("M45 43.5 q5 6 10 0Z", CW),
+    head: p("M34 32 Q34 14 50 14 Q66 14 66 32 Q61 21 46 21 Q38 23 34 32Z", "oklch(.42 .1 30)"),
+    prop: l("M84 34 Q80 58 66 84", CI, 1.4) + `<ellipse cx="85" cy="18" rx="12" ry="15" fill="oklch(.62 .21 25)"/>` + p("M82 36 L85 32 L88 36Z", "oklch(.62 .21 25)") + l("M79 12 q1.500 -4 5 -5", CW, 2) }),
 };
 
 const roles: Record<string, () => string> = {

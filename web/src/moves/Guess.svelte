@@ -11,8 +11,6 @@
   }
 </script>
 
-<h2>{t("guessQ")}</h2>
-<p class="muted">{t("guessHint")}</p>
 {#each me.table.players as name, p (p)}
   {#if p !== me.you}
     <label>

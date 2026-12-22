@@ -16,7 +16,6 @@
 </script>
 
 {#if me.clues > 0}
-  <h2>{t("clueQ", me.clues)}</h2>
   {#if cards.length}
     <fieldset>
       <legend>{t("clueCard")}</legend>
@@ -34,7 +33,5 @@
     </fieldset>
   {/if}
   <button class="main" disabled={!pick} onclick={spend}>{t("spend")}</button>
-{:else}
-  <p>{t("noClues")}</p>
 {/if}
 <button onclick={() => room.send({ type: "clue", clue: {} })}>{t(me.clues > 0 ? "keepClue" : "next")}</button>

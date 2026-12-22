@@ -66,7 +66,7 @@ export const PhaseClues: Phase = "clues"; // the verdict is shown, everybody may
 export const PhaseGuess: Phase = "guess"; // everybody guesses roles
 export const PhaseOver: Phase = "over";
 export const MinPlayers = 3;
-export const MaxPlayers = 6;
+export const MaxPlayers = 8;
 /**
  * Score is the hidden progress on the three paths to victory.
  */

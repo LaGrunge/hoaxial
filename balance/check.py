@@ -1,6 +1,7 @@
 """Проверяет, что набор карт симметричен для всех ролей. Запуск: python3 balance/check.py"""
 import itertools as it
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -26,24 +27,9 @@ def even(counter, keys):
     return len({counter[k] for k in keys}) == 1
 
 
-def theses(flip):
-    """Шесть основных тезисов: (ценность «за», ценность «против», «за» = за героя?)."""
-    ring, out = [c for c in C['cases'] if c['core']], []
-    nxt = {}
-    for c in ring:
-        a, b = c['acquit'][1], c['condemn'][1]
-        nxt.setdefault(a, []).append((b, c, True))
-        nxt.setdefault(b, []).append((a, c, False))
-    v, used = ring[0]['acquit'][1], set()
-    if flip:
-        v = ring[0]['condemn'][1]
-    want = ring[0]
-    while len(out) < len(ring):
-        b, c, hero = next(x for x in nxt[v] if x[1]['name'] not in used and (out or x[1] is want))
-        used.add(c['name'])
-        out.append((v, b, hero, c['name']))
-        v = b
-    return out
+# Кольцо из шести ценностей: соседние не противоположны. Каждая один раз стоит за «за» и один раз за «против».
+RINGS = [[(r[i], r[(i + 1) % 6]) for i in range(6)] for r in it.permutations(OPP)
+         if r[0] == min(OPP) and all(OPP[r[i]] != r[(i + 1) % 6] for i in range(6))]
 
 
 # Роли
@@ -52,16 +38,20 @@ check('роли: все пары ценностей с разных осей, п
       and len(ROLES) == 12)
 
 # Тезисы
+pairs = Counter()
 for c in C['cases']:
     a, b = c['acquit'][1], c['condemn'][1]
     d = Counter(attitude(r, a) - attitude(r, b) for r in ROLES)
-    check(f"кейс «{c['name']}»", a != b and OPP[a] != b and all(d[k] == d[-k] for k in d),
-          f'выгодно оправдать {sum(n for k, n in d.items() if k > 0)}, осудить {sum(n for k, n in d.items() if k < 0)}, всё равно {d[0]}')
-for flip in (False, True):
-    t = theses(flip)
-    check(f'шесть тезисов, порядок {1 + flip}',
-          even(Counter(x[0] for x in t), OPP) and even(Counter(x[1] for x in t), OPP) and sum(x[2] for x in t) == 3,
-          ', '.join(f"{x[3]}: «за» {'за героя' if x[2] else 'против героя'}" for x in t))
+    pairs[frozenset((a, b))] += 1
+    if not (a != b and OPP[a] != b and all(d[k] == d[-k] for k in d)):
+        check(f"дело «{c['name']}»", False, 'выгодно не поровну ролей')
+fit = [frozenset(p) for p in it.combinations(OPP, 2) if OPP[p[0]] != p[1]]
+check('дела: на каждую пару ценностей поровну', even(pairs, fit), f"{len(C['cases'])} дел, {len(fit)} пар")
+sides = {p: {c['acquit'][1] for c in C['cases'] if {c['acquit'][1], c['condemn'][1]} == p} for p in fit}
+check('дела: в каждой паре герой бывает на обеих сторонах', all(sides[p] == p for p in fit), [sorted(p) for p in fit if sides[p] != p])
+check('дела: названия не повторяются', len({c['name'] for c in C['cases']}) == len(C['cases']))
+long = [c['name'] for c in C['cases'] if len(c['story']) > 100 or len(c['outcome']) > 65 or max(len(c['acquit'][0]), len(c['condemn'][0])) > 40]
+check('дела: тексты помещаются на экран', not long, long)
 
 # Карты
 f, m, k = C['facts'], C['modifiers'], C['complications']
@@ -74,14 +64,17 @@ check('усложнители: запретов и заданий поровну
 texts = [*sum(f.values(), []), *(x[0] for x in m), *sum(k.values(), [])]
 check('тексты карт не повторяются', len(texts) == len(set(texts)))
 
-check('у каждого кейса есть история и исход', all(c.get('story') and c.get('outcome') for c in C['cases']))
-check('несовместимые карты существуют', all(x in texts and all(y in texts for y in ys) for x, ys in C['incompatible']))
+check('у каждого дела есть герой, история и исход', all(c.get('hero') and c.get('story') and c.get('outcome') for c in C['cases']))
+# Любая карта ложится на любое дело, поэтому обязательный текст не должен нарушать запрет
+said = [x[0] for x in m] + [c[k][0] for c in C['cases'] for k in ('acquit', 'condemn')]
+banned = [x for x in said if set(re.findall(r'\w+', x.lower())) & {'все', 'всегда', 'никогда'} or '?' in x]
+check('тезисы и модификаторы не заставляют нарушить запрет', not banned, banned)
 
 # Раздача на шестерых: каждому один раз выгодна своя сторона и один раз чужая
 sets = [s for s in it.combinations(ROLES, 6) if even(Counter(v for r in s for v in ROLES[r]), OPP)]
 
 
-def deal(roles):
+def deal(roles, ring):
     """Точный перебор: порядок тезисов и мест или None. Игрок i спорит «за» в раунде i и «против» в раунде i - 1."""
     def grow(seats, order, left):
         i = len(order)
@@ -101,14 +94,20 @@ def deal(roles):
         other = attitude(r, con[1]) - attitude(r, con[0])
         return own * other < 0
 
-    return next(filter(None, (grow([], [], theses(f)) for f in (False, True))), None)
+    return grow([], [], ring)
 
 
-good = [s for s in sets if deal(s)]
+good = [s for s in sets if any(deal(s, r) for r in RINGS)]
 check('раздача: у каждого один спор выгодно выиграть, один проиграть', len(good) >= 12 and all(any(r in s for s in good) for r in ROLES),
       f'годных наборов ролей {len(good)} из {len(sets)}')
-print('     не раздавать вместе:', *('; '.join(s) for s in sets if s not in good), sep='\n       ')
 print('     сколько раз роль входит в годные наборы:', dict(Counter(r for s in good for r in s)))
+
+# На семерых и восьмерых поровну не делится: каждую ценность любят двое или трое
+for n in (7, 8):
+    big = [s for s in it.combinations(ROLES, n) if all(2 <= x <= 3 for x in Counter(v for r in s for v in ROLES[r]).values())
+           and len({v for r in s for v in ROLES[r]}) == 6]
+    part = Counter(r for s in big for r in s)
+    check(f'раздача на {n}: наборы есть, все роли входят в них одинаково часто', big and even(part, ROLES), f'{len(big)} наборов')
 
 # Сила одного жетона вердикта: четыре судьи голосуют случайно, ничья = 1/2
 win = lambda bonus: sum((s + bonus > 12 - s) + .5 * (s + bonus == 12 - s) for v in it.product(range(4), repeat=4) for s in [sum(v)]) / 256

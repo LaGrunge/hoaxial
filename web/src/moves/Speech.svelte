@@ -1,5 +1,6 @@
 <script lang="ts">
   import Card from "../Card.svelte";
+  import Thesis from "../Thesis.svelte";
   import type { PlayerView } from "../lib/game.gen";
   import { avatar } from "../lib/people";
   import { t } from "../lib/i18n.svelte";
@@ -22,47 +23,58 @@
 
 {#each me.returned ?? [] as c (c.text)}<p class="muted">{t("returned", c.text)}</p>{/each}
 {#if side < 0}
-  <div class="listen">
-    <div class="portrait">{@html avatar(room.state!.seats[table.speaker!].avatar)}</div>
-    <h2>{t("speaks", table.players[table.speaker!])}</h2>
-    <p>{t("listen")}</p>
-  </div>
+  <div class="portrait speaker">{@html avatar(room.state!.seats[table.speaker!].avatar)}</div>
+  <Thesis thesis={table.thesis} />
 {:else}
-  <h2>{speaking ? t("youSpeak") : table.step < 2 && !(side === 0 && table.step > 0) ? t("youNext") : t("speaks", table.players[table.speaker!])}</h2>
-  {#if speaking}<p>{t(table.step < 2 ? "firstTask" : "replyTask")}</p>{/if}
-  <p class="thesis"><strong>{t(side === 0 ? "pro" : "con")}.</strong> {t("resolved")} {table.thesis.text}</p>
-
-  {#if me.modifier}
-    <Card card={me.modifier} label={t("mustSay")} truth={revealed} />
-    {#if speaking && !revealed}<button onclick={() => room.send({ type: "reveal" })}>{t("said")}</button>{/if}
-  {/if}
-  {#each own.filter((c) => c.kind === "complication") as c (c.id)}
-    <Card card={c} label={t("obey")} />
-  {/each}
-  {#if own.some((c) => c.kind === "fact")}
-    <fieldset disabled={!speaking}>
-      <legend>{speaking ? t("markFacts") : t("fact")}</legend>
-      {#each own.filter((c) => c.kind === "fact") as c (c.id)}
-        <label class="check">
-          {#if speaking}<input type="checkbox" checked={marked.includes(c.id)} onchange={() => toggle(c.id)} />{/if}
-          <Card card={c} />
-        </label>
-      {/each}
-    </fieldset>
-  {/if}
-  {#if me.trick}
-    <div class="leaf trick">
-      <small>{t("yourTrick")}</small>
-      <h3>{me.trick}</h3>
-      <p>{tricks[me.trick] ?? ""}</p>
-      {#if speaking}
-        <label class="check">
-          <input type="checkbox" checked={trickMarked} onchange={(e) => mark(marked, e.currentTarget.checked)} />
-          {t("trickUsed")}
-        </label>
-      {/if}
-    </div>
-  {/if}
+  <Thesis thesis={table.thesis} />
+  <div class="todo">
+    {#if me.modifier}
+      <section>
+        <h3>{t("mustSay")}</h3>
+        <Card card={me.modifier} truth={revealed} />
+        {#if !revealed}<p>{t("mustSayHow")}</p>{/if}
+        {#if speaking && !revealed}<button onclick={() => room.send({ type: "reveal" })}>{t("said")}</button>{/if}
+      </section>
+    {/if}
+    {#if own.some((c) => c.kind === "fact")}
+      <section>
+        <h3>{t("markFacts")}</h3>
+        <fieldset disabled={!speaking}>
+          <legend class="hidden">{t("markFacts")}</legend>
+          {#each own.filter((c) => c.kind === "fact") as c (c.id)}
+            <label class="check">
+              {#if speaking}<input type="checkbox" checked={marked.includes(c.id)} onchange={() => toggle(c.id)} />{/if}
+              <Card card={c} />
+            </label>
+          {/each}
+        </fieldset>
+        <p>{t("factsHow")}</p>
+      </section>
+    {/if}
+    {#each own.filter((c) => c.kind === "complication") as c (c.id)}
+      <section>
+        <h3>{t("obey")}</h3>
+        <Card card={c} />
+        <p>{t("obeyHow")}</p>
+      </section>
+    {/each}
+    {#if me.trick}
+      <section>
+        <h3>{t("yourTrick")} <small>{t("optional")}</small></h3>
+        <div class="leaf trick">
+          <h3>{me.trick}</h3>
+          <p>{tricks[me.trick] ?? ""}</p>
+          {#if speaking}
+            <label class="check">
+              <input type="checkbox" checked={trickMarked} onchange={(e) => mark(marked, e.currentTarget.checked)} />
+              {t("trickUsed")}
+            </label>
+          {/if}
+        </div>
+        <p>{t("trickWhy")}</p>
+      </section>
+    {/if}
+  </div>
   {#if speaking}
     <button class="main" onclick={() => room.send({ type: "end", facts: marked, trick: trickMarked })}>{t("endSpeech")}</button>
   {/if}

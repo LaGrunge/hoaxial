@@ -36,7 +36,7 @@ const (
 
 const (
 	MinPlayers = 3
-	MaxPlayers = 6
+	MaxPlayers = 8
 
 	voteTokens   = 3 // per judge and ballot
 	maxFactBonus = 2 // verdict tokens a side can get for its facts
@@ -153,8 +153,9 @@ type phaseState struct {
 	pending []bool
 }
 
-// New deals a match. The same seed always deals the same match.
-func New(names []string, seed uint64) (*Game, error) {
+// New deals a match without the cases already seen, oldest first, while enough fresh
+// ones are left. The same arguments always deal the same match.
+func New(names []string, seed uint64, seen ...string) (*Game, error) {
 	n := len(names)
 	if n < MinPlayers || n > MaxPlayers {
 		return nil, fmt.Errorf("%w: %d players", ErrInvalid, n)
@@ -170,7 +171,7 @@ func New(names []string, seed uint64) (*Game, error) {
 		votes:    make([][]Vote, n),
 		guesses:  make([]map[int]string, n),
 	}
-	g.roles, g.rounds = deal(g.rng, n)
+	g.roles, g.rounds = deal(g.rng, n, seen)
 	for _, k := range []Kind{Fact, Complication, Modifier} {
 		pile := slices.Clone(set.cards[k])
 		g.rng.Shuffle(len(pile), func(i, j int) { pile[i], pile[j] = pile[j], pile[i] })
@@ -298,12 +299,6 @@ func (g *Game) openTable() {
 			taken[c.side][c.Kind] = c
 		}
 	}
-	for _, t := range taken {
-		c, m := t[Complication], t[Modifier]
-		if c != nil && m != nil && slices.Contains(set.incompatible[c.Text], m.Text) {
-			c.inPlay = false
-		}
-	}
 	g.table = slices.DeleteFunc(g.table, func(c tableCard) bool {
 		if !c.inPlay {
 			g.hands[c.author] = append(g.hands[c.author], c.Card)
@@ -314,6 +309,15 @@ func (g *Game) openTable() {
 	extra := tableCard{Card: g.decks[Fact].draw(g.rng), side: Side(g.rng.IntN(2)), author: fromDeck, inPlay: true}
 	g.table = slices.Insert(g.table, g.rng.IntN(len(g.table)+1), extra)
 	g.enter(PhaseSpeech, g.slot().debaters[speechOrder[0]])
+}
+
+// Cases names the cases of the match.
+func (g *Game) Cases() []string {
+	var out []string
+	for _, r := range g.rounds {
+		out = append(out, r.thesis.Case)
+	}
+	return out
 }
 
 // find returns the only card of the kind on a side, if any.

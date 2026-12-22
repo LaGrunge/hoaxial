@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -383,8 +384,47 @@ func room(t *testing.T, players int, timings Timings) (*Room, []string) {
 	return r, tokens
 }
 
+func TestRoomKnowsWhatItsTelevisionHasShown(t *testing.T) {
+	s, url := start(t, Config{})
+	res, err := http.Post(url+"/api/rooms", "application/json", strings.NewReader(`{"seen":["Торт","выдумка","Торт","Капитан"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var out struct{ Code string }
+	if err := json.NewDecoder(res.Body).Decode(&out); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.rooms[out.Code].seen; !slices.Equal(got, []string{"Торт", "Капитан"}) {
+		t.Fatalf("the room remembers %v", got)
+	}
+}
+
+func TestTelevisionSetsTheTimer(t *testing.T) {
+	s, url := start(t, Config{})
+	for body, want := range map[string]time.Duration{
+		``: 5 * time.Minute, `{}`: 5 * time.Minute, `{"minutes":2}`: 2 * time.Minute,
+		`{"minutes":-1}`: 0, `{"minutes":11}`: 0, `{"minutes":"x"}`: 0,
+	} {
+		res, err := http.Post(url+"/api/rooms", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out struct{ Code string }
+		_ = json.NewDecoder(res.Body).Decode(&out)
+		_ = res.Body.Close()
+		if want == 0 {
+			if res.StatusCode != http.StatusBadRequest {
+				t.Errorf("%s: status %d", body, res.StatusCode)
+			}
+		} else if r := s.rooms[out.Code]; r == nil || r.t.Move != want || r.t.Grace != DefaultTimings.Grace {
+			t.Errorf("%s: %+v", body, r)
+		}
+	}
+}
+
 func TestJoinRules(t *testing.T) {
-	r, tokens := room(t, 5, DefaultTimings)
+	r, tokens := room(t, game.MaxPlayers-1, DefaultTimings)
 	for _, c := range []struct {
 		name, avatar string
 		want         error
@@ -439,7 +479,7 @@ func phase(r *Room) game.Phase {
 
 func TestClockFinishesAnAbandonedMatch(t *testing.T) {
 	ms := time.Millisecond
-	r, tokens := room(t, 6, Timings{ms, ms, ms, ms, ms, ms, ms})
+	r, tokens := room(t, 6, Timings{ms, ms})
 	if err := r.Do(tokens[0], Move{Type: "start"}); err != nil {
 		t.Fatal(err)
 	}
@@ -452,7 +492,7 @@ func TestClockFinishesAnAbandonedMatch(t *testing.T) {
 
 func TestPauseStopsTheClock(t *testing.T) {
 	short := 60 * time.Millisecond
-	r, tokens := room(t, 3, Timings{Cards: short, Speech: time.Hour})
+	r, tokens := room(t, 3, Timings{Move: short})
 	do := func(m Move) error { return r.Do(tokens[0], m) }
 	if err := errors.Join(do(Move{Type: "start"}), do(Move{Type: "pause", On: true})); err != nil {
 		t.Fatal(err)

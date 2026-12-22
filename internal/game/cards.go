@@ -52,6 +52,7 @@ type Thesis struct {
 	Against string    `json:"against"` // what is resolved if the thesis fails
 	Values  [2]string `json:"values"`  // indexed by Side
 	outcome string
+	acquits bool // the hero gains from the thesis
 }
 
 type caseCard struct {
@@ -59,7 +60,6 @@ type caseCard struct {
 	Hero    string    `json:"hero"`
 	Acquit  [2]string `json:"acquit"`
 	Condemn [2]string `json:"condemn"`
-	Core    bool      `json:"core"`
 	Story   string    `json:"story"`
 	Outcome string    `json:"outcome"`
 }
@@ -69,22 +69,33 @@ func (c caseCard) thesis(condemn bool) Thesis {
 	if condemn {
 		pro, con = con, pro
 	}
-	return Thesis{c.Name, c.Story, c.Hero, pro[0], con[0], [2]string{pro[1], con[1]}, c.Outcome}
+	return Thesis{c.Name, c.Story, c.Hero, pro[0], con[0], [2]string{pro[1], con[1]}, c.Outcome, !condemn}
 }
 
 type cardSet struct {
-	roles        []Role
-	cases        []caseCard
-	cards        map[Kind][]Card
-	tricks       map[string]string
-	trickNames   []string
-	incompatible map[string][]string // complication text -> modifier texts
+	roles      []Role
+	cases      []caseCard
+	cards      map[Kind][]Card
+	tricks     map[string]string
+	trickNames []string
+	opposite   map[string]string
 }
 
 var set = mustLoad(balance.Cards)
 
 // Roles lists every role in the box.
 func Roles() []Role { return slices.Clone(set.roles) }
+
+// Known keeps the names of real cases, without repeats.
+func Known(names []string) []string {
+	var out []string
+	for _, c := range names {
+		if !slices.Contains(out, c) && slices.ContainsFunc(set.cases, func(k caseCard) bool { return k.Name == c }) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
 
 // Tricks maps every fallacy to its explanation.
 func Tricks() map[string]string { return maps.Clone(set.tricks) }
@@ -98,7 +109,6 @@ func mustLoad(data []byte) cardSet {
 		Modifiers     [][3]string          `json:"modifiers"`
 		Complications map[string][]string  `json:"complications"`
 		Tricks        map[string]string    `json:"tricks"`
-		Incompatible  [][2]json.RawMessage `json:"incompatible"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		panic(fmt.Errorf("card set: %w", err))
@@ -107,7 +117,7 @@ func mustLoad(data []byte) cardSet {
 	for _, p := range raw.Opposites {
 		opposite[p[0]], opposite[p[1]] = p[1], p[0]
 	}
-	s := cardSet{cases: raw.Cases, tricks: raw.Tricks, cards: map[Kind][]Card{}, incompatible: map[string][]string{}}
+	s := cardSet{cases: raw.Cases, tricks: raw.Tricks, cards: map[Kind][]Card{}, opposite: opposite}
 	// Map order is random: sort, so that a seed always deals the same game.
 	for _, name := range slices.Sorted(maps.Keys(raw.Roles)) {
 		l := raw.Roles[name]
@@ -127,16 +137,5 @@ func mustLoad(data []byte) cardSet {
 		s.cards[Modifier] = append(s.cards[Modifier], Card{Modifier, m[0], m[1]})
 	}
 	s.trickNames = slices.Sorted(maps.Keys(raw.Tricks))
-	for _, p := range raw.Incompatible {
-		var c string
-		var ms []string
-		if err := json.Unmarshal(p[0], &c); err != nil {
-			panic(fmt.Errorf("card set: %w", err))
-		}
-		if err := json.Unmarshal(p[1], &ms); err != nil {
-			panic(fmt.Errorf("card set: %w", err))
-		}
-		s.incompatible[c] = ms
-	}
 	return s
 }

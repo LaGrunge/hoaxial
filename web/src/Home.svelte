@@ -1,12 +1,13 @@
 <script lang="ts">
   import { avatar } from "./lib/people";
   import { errorText, t } from "./lib/i18n.svelte";
-  import { api } from "./lib/net.svelte";
+  import { api, seen } from "./lib/net.svelte";
   import type { Listing } from "./lib/server.gen";
 
   let { go }: { go: (to: string) => void } = $props();
   let code = $state("");
   let error = $state("");
+  let minutes = $state(5);
   let rooms = $state<Listing[]>([]);
 
   async function refresh() {
@@ -20,7 +21,7 @@
 
   async function openTable() {
     try {
-      go(`/tv/${(await api<{ code: string }>("/api/rooms", {})).code}`);
+      go(`/tv/${(await api<{ code: string }>("/api/rooms", { seen: seen.list(), minutes })).code}`);
     } catch (e) {
       error = errorText((e as Error).message);
     }
@@ -62,7 +63,15 @@
   </section>
 
   <section>
-    <button class="wide" onclick={openTable}>{t("makeTv")}</button>
+    <h2>{t("newRoom")}</h2>
     <p class="muted">{t("makeTvHint")}</p>
+    <label>
+      {t("moveTime")}
+      <select bind:value={minutes}>
+        {#each [1, 2, 3, 5, 7, 10] as m (m)}<option value={m}>{t("minutes", m)}</option>{/each}
+      </select>
+    </label>
+    <p class="muted">{t("moveTimeHint")}</p>
+    <button class="wide" onclick={openTable}>{t("makeTv")}</button>
   </section>
 </main>

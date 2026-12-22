@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func names(n int) []string { return []string{"A", "B", "C", "D", "E", "F"}[:n] }
+func names(n int) []string { return []string{"A", "B", "C", "D", "E", "F", "G", "H"}[:n] }
 
 func newGame(t *testing.T, players int, seed uint64) *Game {
 	t.Helper()
@@ -99,6 +99,34 @@ func eachMatch(t *testing.T, seeds int, f func(t *testing.T, players int, seed u
 				f(t, n, seed)
 			}
 		})
+	}
+}
+
+func TestBigTablesShareValuesEvenly(t *testing.T) {
+	for n := 7; n <= MaxPlayers; n++ {
+		for seed := range uint64(300) {
+			g := newGame(t, n, seed)
+			loved, stake, acquits := map[string]int{}, map[string]int{}, 0
+			for _, r := range g.roles {
+				loved[r.Loves[0]]++
+				loved[r.Loves[1]]++
+			}
+			for _, s := range g.rounds {
+				stake[s.thesis.Values[Pro]]++
+				stake[s.thesis.Values[Con]]++
+				if s.thesis.acquits {
+					acquits++
+				}
+			}
+			for v := range set.opposite {
+				if loved[v] < 2 || loved[v] > 3 || stake[v] < 2 || stake[v] > 3 {
+					t.Fatalf("%d players, seed %d: %s loved %d, at stake %d", n, seed, v, loved[v], stake[v])
+				}
+			}
+			if acquits < n/2 || acquits > (n+1)/2 {
+				t.Fatalf("%d players, seed %d: the hero gains in %d", n, seed, acquits)
+			}
+		}
 	}
 }
 
@@ -236,7 +264,10 @@ func TestViewsKeepSecrets(t *testing.T) {
 					continue
 				}
 				for p := range g.names {
-					raw, err := json.Marshal(g.Player(p))
+					v := g.Player(p)
+					// The deck comes round at a big table: a card found in an earlier round may return.
+					v.Findings = slices.DeleteFunc(slices.Clone(v.Findings), func(f Finding) bool { return f.Round < g.round })
+					raw, err := json.Marshal(v)
 					must(t, err)
 					if owner := g.slot().debaters[c.side] == p; owner != strings.Contains(string(raw), c.Text) {
 						t.Fatalf("player %d, owner %v: wrong view of the hidden modifier", p, owner)
@@ -436,24 +467,43 @@ func TestModifierRules(t *testing.T) {
 	if err := g.PlayCard(0, 0, Pro); !errors.Is(err, ErrInvalid) {
 		t.Fatal("a modifier repeats the value of its side")
 	}
+}
 
-	// A complication that forbids voicing the modifier goes back to its author.
-	complication := "Не упоминать детей и семью."
-	modifier := set.incompatible[complication][0]
-	g.hands[0] = []Card{{Kind: Complication, Text: complication}}
-	g.hands[1] = []Card{{Modifier, modifier, "-"}}
-	must(t, g.PlayCard(0, 0, Con))
-	must(t, g.PlayCard(1, 0, Con))
-	g.Timeout()
-	if g.find(Complication, Con) != nil || g.find(Modifier, Con) == nil {
-		t.Fatal("the complication must be lifted, the modifier must stay")
-	}
-	if len(g.Player(0).Returned) != 1 || g.hands[0][0].Text != complication {
-		t.Fatal("the author must get the card back and know about it")
-	}
-	if len(g.Player(1).Returned) != 0 {
-		t.Fatal("nothing was returned to the other player")
-	}
+func TestSeenCasesComeBackLast(t *testing.T) {
+	eachMatch(t, 30, func(t *testing.T, n int, seed uint64) {
+		first := newGame(t, n, seed).Cases()
+		second, err := New(names(n), seed+1, first...)
+		must(t, err)
+		for _, c := range second.Cases() {
+			if slices.Contains(first, c) {
+				t.Fatalf("seed %d: %q repeats in the next match", seed, c)
+			}
+		}
+		var all []string
+		for _, c := range set.cases {
+			all = append(all, c.Name)
+		}
+		if _, err := New(names(n), seed, all...); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestEveryCaseIsDealt(t *testing.T) {
+	eachMatch(t, 1, func(t *testing.T, n int, _ uint64) {
+		dealt := map[string]int{}
+		for seed := range uint64(500) {
+			for _, c := range newGame(t, n, seed).Cases() {
+				dealt[c]++
+			}
+		}
+		mean := 500 * n * circles(n) / len(set.cases)
+		for _, c := range set.cases {
+			if k := dealt[c.Name]; k < mean/2 || k > mean*2 {
+				t.Errorf("%q dealt %d times, the average is %d", c.Name, k, mean)
+			}
+		}
+	})
 }
 
 func TestClues(t *testing.T) {

@@ -4,11 +4,12 @@
   import Card from "./Card.svelte";
   import Clock from "./Clock.svelte";
   import Finale from "./Finale.svelte";
+  import Sound from "./Sound.svelte";
   import Status from "./Status.svelte";
   import Verdict from "./Verdict.svelte";
   import Window from "./Window.svelte";
   import { t, type Key } from "./lib/i18n.svelte";
-  import { Room } from "./lib/net.svelte";
+  import { Room, seen } from "./lib/net.svelte";
 
   let { code, go }: { code: string; go: (to: string) => void } = $props();
   // svelte-ignore state_referenced_locally
@@ -26,6 +27,10 @@
   const speaker = $derived(phase === "speech" ? table?.speaker : undefined);
   const waits = $derived(phase !== "speech" && phase !== "over");
   const modifier = $derived(speaker === undefined ? undefined : (table?.cards ?? []).find((c) => c.kind === "modifier" && table!.debaters[c.side] === speaker));
+
+  $effect(() => {
+    if (table?.thesis.case) seen.add(table.thesis.case);
+  });
 
   // Winners open last.
   const order = $derived.by(() => {
@@ -59,11 +64,12 @@
 
 <Status {room} {go} />
 {#if s && room.status !== "gone"}
-  <main class="tv">
+  <main class={["tv", (!table || seats.length > 6) && "crowd"]}>
     <div class="sky">
-      <p>{#if table}{t(`phase_${table.phase}` as Key)}<small>{t("round", table.round + 1, table.rounds)}</small>{:else}{t("title")}{/if}</p>
-      <p class="house">{t("house")} <b>{code}</b></p>
-      {#if table && phase !== "over"}<Clock {room} />{/if}
+      <p>{#if table}{t(`phase_${table.phase}` as Key)}<small>{t("round", table.round + 1, table.rounds)}<br />{t("house")} {code}</small>{:else}{t("title")}{/if}</p>
+      {#if table && !wide}<p class="now">{t((phase === "speech" ? `tv_speech${table.step}` : `tv_${phase}`) as Key, table.players[speaker ?? 0])}</p>
+      {:else if !table}<p class="house">{t("house")} <b>{code}</b></p>{/if}
+      <div class="tools"><Sound {room} truth={modifier?.id} curtains={order.map(opensAt)} />{#if table && phase !== "over"}<Clock {room} />{/if}</div>
     </div>
 
     {#if speaker !== undefined}
@@ -74,16 +80,16 @@
       {/if}
     {:else}
       <div class={["windows", wide && "broad"]}>
-        {#each { length: table ? seats.length : 6 } as _, i (i)}{@render person(i)}{/each}
+        {#each { length: table ? seats.length : 8 } as _, i (i)}{@render person(i)}{/each}
       </div>
     {/if}
 
     {#if wide}
       <div class="bunting" style:--d={phase === "over" ? opensAt(order[order.length - 1]) + 1 : 0}>
-        {#if phase === "over"}<Finale table={table!} />
+        {#if phase === "over"}<p>{t("tv_over")}</p><Finale table={table!} />
         {:else}
           <h2>{t("whatIf")}</h2>
-          <p>{t("guessQ")}. {t("guessHint")}</p>
+          <p>{t("tv_guess")}</p>
           <p>{t("cluesSpent", table!.cluesSpent)}</p>
         {/if}
       </div>
@@ -92,7 +98,10 @@
         {#if !table}
           <div class="leaf code"><span>{t("scan", location.host)}</span><b>{code.slice(0, 3)} {code.slice(3)}</b><span>{t("waitingPlayers")}</span></div>
           <div class="leaf qr" role="img" aria-label="QR">{@html qr}</div>
-          <div class="leaf hand">{t(s.open ? "noteOpen" : "noteClosed")}</div>
+          <div class="leaf howto">
+            <h3>{t("noRules")}</h3>
+            <ol><li>{t("h1")}</li><li>{t("h2")}</li><li>{t("h3")}</li><li>{t("h4")}</li></ol>
+          </div>
         {:else if phase === "cards"}
           {#key table.round}
             <div class="leaf case slap" style:--d={0.1}>
@@ -109,9 +118,9 @@
         {:else if phase === "clues"}
           <Verdict {table} />
         {:else}
-          <div class="leaf mini"><b>{t("resolved")}</b> {table.thesis.text}</div>
+          <div class="leaf mini"><p>{table.thesis.story}</p><p class="verdict"><b>{t("resolved")}</b> {table.thesis.text}</p></div>
           {#each sides as side, k (side)}
-            <section class={["column", side, cardsOf(k).length === 3 && "snug", cardsOf(k).length > 3 && "strips", cardsOf(k).length > 5 && "tight"]}>
+            <section class={["column", side, cardsOf(k).length === 3 && "snug", cardsOf(k).length > 3 && "strips", cardsOf(k).length > 5 && "tight", cardsOf(k).length > 7 && "packed"]}>
               <h3><b>{t(side)}</b><span>{table.players[table.debaters[k]]}</span><small>{table.thesis.values[k]}</small></h3>
               <div class="cards">
                 {#each cardsOf(k) as c, n (c.id)}

@@ -10,6 +10,7 @@
 </script>
 
 <div class="leaf case small">
+  <p class="story">{table.thesis.story}</p>
   <p class="mini"><b>{t("resolved")}</b> {table.thesis.text}?</p>
   <div class={["stamp", resolved.length > 26 && "long"]} style:--d={1.9}><small>{t("resolved").replace(":", "")}</small>{resolved}</div>
 </div>

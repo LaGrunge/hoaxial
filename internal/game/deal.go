@@ -1,6 +1,7 @@
 package game
 
 import (
+	"maps"
 	"math/rand/v2"
 	"slices"
 )
@@ -12,7 +13,8 @@ type slot struct {
 }
 
 // seatOrder lists debating pairs so that nobody debates twice in a row where possible.
-var seatOrder = map[int][]int{3: {0, 1, 2}, 4: {0, 2, 1, 3}, 5: {0, 2, 4, 1, 3}, 6: {0, 2, 4, 1, 3, 5}}
+var seatOrder = map[int][]int{3: {0, 1, 2}, 4: {0, 2, 1, 3}, 5: {0, 2, 4, 1, 3}, 6: {0, 2, 4, 1, 3, 5},
+	7: {0, 2, 4, 6, 1, 3, 5}, 8: {0, 2, 4, 6, 1, 3, 5, 7}}
 
 // circles is how many times everybody goes around the table.
 func circles(players int) int {
@@ -23,14 +25,22 @@ func circles(players int) int {
 }
 
 // deal picks roles and rounds. In every circle each player argues once for and once
-// against, and exactly one of the two wins suits the role.
-func deal(rng *rand.Rand, players int) ([]Role, []slot) {
-	for {
+// against, and exactly one of the two wins suits the role. Cases in seen, oldest
+// first, come back only when fresh ones do not make a match.
+func deal(rng *rand.Rand, players int, seen []string) ([]Role, []slot) {
+	for try := 1; ; {
 		roles := pickRoles(rng, players)
 		if roles == nil {
 			continue
 		}
+		if try%500 == 0 {
+			seen = seen[(len(seen)+2)/3:]
+		}
+		try++
 		used := map[string]bool{}
+		for _, c := range seen {
+			used[c] = true
+		}
 		var rounds []slot
 		for c := range circles(players) {
 			circle := dealCircle(rng, roles, c%2 == 1, used)
@@ -45,7 +55,8 @@ func deal(rng *rand.Rand, players int) ([]Role, []slot) {
 	}
 }
 
-// pickRoles returns distinct roles; six players get every value loved exactly twice.
+// pickRoles returns distinct roles. From six players on, values are loved as evenly as
+// possible: exactly twice at six, two or three times at seven and eight.
 func pickRoles(rng *rand.Rand, players int) []Role {
 	var roles []Role
 	for _, i := range rng.Perm(len(set.roles))[:players] {
@@ -59,8 +70,8 @@ func pickRoles(rng *rand.Rand, players int) []Role {
 		loved[r.Loves[0]]++
 		loved[r.Loves[1]]++
 	}
-	for _, n := range loved {
-		if n != 2 {
+	for value := range set.opposite {
+		if n := loved[value]; n < 2 || n > 3 {
 			return nil
 		}
 	}
@@ -70,8 +81,8 @@ func pickRoles(rng *rand.Rand, players int) []Role {
 func dealCircle(rng *rand.Rand, roles []Role, reversed bool, used map[string]bool) []slot {
 	n := len(roles)
 	var deck []Thesis
-	if n == 6 {
-		deck = ring(rng.IntN(2) == 1)
+	if n >= 6 {
+		deck = ring(rng, n, used)
 	} else {
 		for _, c := range set.cases {
 			if !used[c.Name] {
@@ -126,22 +137,44 @@ func dealCircle(rng *rand.Rand, roles []Role, reversed bool, used map[string]boo
 	return circle
 }
 
-// ring turns the six core cases so that each value stands once for and once against.
-func ring(flip bool) []Thesis {
-	var core []caseCard
-	for _, c := range set.cases {
-		if c.Core {
-			core = append(core, c)
-		}
+// ring picks a case for each of the six or more players. In the first six each value
+// stands once for and once against, the rest repeat no value among themselves. The hero
+// gains from the thesis in half of the cases. It returns nil when the draw fails.
+func ring(rng *rand.Rand, players int, used map[string]bool) []Thesis {
+	values := slices.Sorted(maps.Keys(set.opposite))
+	rng.Shuffle(len(values), func(i, j int) { values[i], values[j] = values[j], values[i] })
+	var pairs [][2]string
+	for i, pro := range values {
+		pairs = append(pairs, [2]string{pro, values[(i+1)%len(values)]})
 	}
-	out := []Thesis{core[0].thesis(flip)}
-	for len(out) < len(core) {
-		next := out[len(out)-1].Values[Con]
-		i := slices.IndexFunc(core, func(c caseCard) bool {
-			return !slices.ContainsFunc(out, func(t Thesis) bool { return t.Case == c.Name }) &&
-				(c.Acquit[1] == next || c.Condemn[1] == next)
-		})
-		out = append(out, core[i].thesis(core[i].Condemn[1] == next))
+	rest := rng.Perm(len(values))
+	for i := range players - len(values) {
+		pairs = append(pairs, [2]string{values[rest[2*i]], values[rest[2*i+1]]})
+	}
+	var out []Thesis
+	taken := map[string]bool{}
+	acquits := 0
+	for _, pair := range pairs {
+		var fit []Thesis
+		for _, c := range set.cases {
+			for _, condemn := range []bool{false, true} {
+				if t := c.thesis(condemn); !used[c.Name] && !taken[c.Name] && t.Values == pair {
+					fit = append(fit, t)
+				}
+			}
+		}
+		if len(fit) == 0 {
+			return nil
+		}
+		t := fit[rng.IntN(len(fit))]
+		taken[t.Case] = true
+		if t.acquits {
+			acquits++
+		}
+		out = append(out, t)
+	}
+	if acquits != len(out)/2 && acquits != (len(out)+1)/2 {
+		return nil
 	}
 	return out
 }

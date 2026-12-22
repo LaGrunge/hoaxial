@@ -4,15 +4,10 @@ import * as game from "./game.gen";
 // source: room.go
 
 /**
- * Timings is how long the table waits in each phase.
+ * Timings is how long the table waits.
  */
 export interface Timings {
-  Cards: number;
-  Speech: number;
-  Reply: number;
-  Vote: number;
-  Clues: number;
-  Guess: number;
+  Move: number; // for every phase and every speech
   /**
    * Grace passes between the zero on the clock and the neutral move, so that a
    * debater can still mark facts and a late vote is not lost on the way.
@@ -94,6 +89,13 @@ export interface Config {
  * Server is an http.Handler with all the rooms.
  */
 export interface Server {
+}
+/**
+ * NewRoom is what a television sends to open a room.
+ */
+export interface NewRoom {
+  seen: string[]; // cases already played at this television, oldest first
+  minutes: number /* int */; // for every move, 0 means the default
 }
 /**
  * RoomInfo tells a phone whether it can join.

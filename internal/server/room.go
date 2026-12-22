@@ -15,20 +15,19 @@ import (
 	"github.com/LaGrunge/hoaxial/internal/game"
 )
 
-// Timings is how long the table waits in each phase.
+// Timings is how long the table waits.
 type Timings struct {
-	Cards, Speech, Reply, Vote, Clues, Guess time.Duration
+	Move time.Duration // for every phase and every speech
 	// Grace passes between the zero on the clock and the neutral move, so that a
 	// debater can still mark facts and a late vote is not lost on the way.
 	Grace time.Duration
 }
 
-// DefaultTimings follow docs/rules.md; the card phase includes reading the case.
-var DefaultTimings = Timings{
-	Cards: 75 * time.Second, Speech: 75 * time.Second, Reply: 45 * time.Second,
-	Vote: 60 * time.Second, Clues: 40 * time.Second, Guess: 90 * time.Second,
-	Grace: 10 * time.Second,
-}
+// DefaultTimings follow docs/rules.md.
+var DefaultTimings = Timings{Move: 5 * time.Minute, Grace: 10 * time.Second}
+
+// maxMinutes is the longest move a television may ask for.
+const maxMinutes = 10
 
 const maxName = 16
 
@@ -66,6 +65,7 @@ type Room struct {
 	closed   bool
 	members  []*member
 	game     *game.Game
+	seen     []string // cases this company has played, oldest first
 	timer    *time.Timer
 	turn     int // grows with every timer, so that a stale one does nothing
 	deadline time.Time
@@ -354,11 +354,12 @@ func (r *Room) manage(m Move) error {
 		for _, p := range r.members {
 			names = append(names, p.name)
 		}
-		g, err := game.New(names, seed())
+		g, err := game.New(names, seed(), r.seen...)
 		if err != nil {
 			return err
 		}
 		r.game = g
+		r.seen = append(r.seen, g.Cases()...)
 		r.startClock()
 	case "kick":
 		if r.game != nil {
@@ -422,20 +423,12 @@ func (r *Room) startClock() {
 	for _, m := range r.members {
 		m.facts, m.trick = nil, false
 	}
-	t := r.game.Table()
-	d := map[game.Phase]time.Duration{
-		game.PhaseCards: r.t.Cards, game.PhaseSpeech: r.t.Speech, game.PhaseVote: r.t.Vote,
-		game.PhaseClues: r.t.Clues, game.PhaseGuess: r.t.Guess,
-	}[t.Phase]
-	if t.Phase == game.PhaseSpeech && t.Step >= 2 {
-		d = r.t.Reply
-	}
-	if t.Phase == game.PhaseOver {
+	if r.game.Phase() == game.PhaseOver {
 		r.stopClock()
 		r.deadline = time.Time{}
 		return
 	}
-	r.runClock(d)
+	r.runClock(r.t.Move)
 }
 
 func (r *Room) runClock(d time.Duration) {

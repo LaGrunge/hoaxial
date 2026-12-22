@@ -19,6 +19,20 @@ export const seat = {
   drop: (code: string) => localStorage.removeItem(seatKey(code)),
 };
 
+/** Cases this television has shown, oldest first: the next room starts with fresh ones. */
+export const seen = {
+  list: (): string[] => {
+    try {
+      const v = JSON.parse(localStorage.getItem("hoaxial:seen") ?? "[]");
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  },
+  add: (name: string) =>
+    localStorage.setItem("hoaxial:seen", JSON.stringify([...seen.list().filter((c) => c !== name), name].slice(-60))),
+};
+
 /** Room connection that comes back by itself. The server always sends a full state. */
 export class Room {
   state = $state.raw<State | null>(null);
@@ -75,7 +89,8 @@ export class Room {
       }
       this.#retry = 0;
       this.status = "online";
-      this.deadline = Date.now() + m.timeLeft;
+      clock.now = Date.now();
+      this.deadline = clock.now + m.timeLeft;
       this.state = m;
     };
     socket.onclose = (e) => {

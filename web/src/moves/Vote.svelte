@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Thesis from "../Thesis.svelte";
   import type { Ballot, PlayerView } from "../lib/game.gen";
   import { t, type Key } from "../lib/i18n.svelte";
   import type { Room } from "../lib/net.svelte";
@@ -26,11 +27,11 @@
   }
 </script>
 
-{#snippet tokens(title: string, hint: string, name: string, value: number, set: (n: number) => void)}
+{#snippet tokens(title: string, hint: string, ends: string[], name: string, value: number, set: (n: number) => void)}
   <fieldset>
     <legend>{title}</legend>
     <p class="muted">{hint}</p>
-    <div class="ends"><span>{t("pro")}: {table.players[table.debaters[0]]}</span><span>{t("con")}: {table.players[table.debaters[1]]}</span></div>
+    <div class="ends"><span>{ends[0]}</span><span>{ends[1]}</span></div>
     <div class="split tokens">
       {#each [3, 2, 1, 0] as n (n)}
         <label class="chip"><input type="radio" {name} checked={value === n} onchange={() => set(n)} />{n}:{3 - n}</label>
@@ -40,11 +41,12 @@
 {/snippet}
 
 {#if judge}
-  <p class="thesis">{t("resolved")} {table.thesis.text}</p>
-  {@render tokens(t("verdictQ"), t("secretVote"), "verdict", verdict, (n) => (verdict = n))}
-  {@render tokens(t("speechQ"), t("openVote"), "speech", speech, (n) => (speech = n))}
+  <Thesis thesis={table.thesis} />
+  {@render tokens(t("verdictQ"), t("secretVote"), [table.thesis.text, table.thesis.against], "verdict", verdict, (n) => (verdict = n))}
+  {@render tokens(t("speechQ"), t("openVote"), [0, 1].map((k) => `${t(sides[k])}: ${table.players[table.debaters[k]]}`), "speech", speech, (n) => (speech = n))}
 {/if}
 
+{#if judge}<h2 class="extra">{t("optional")}</h2>{/if}
 <fieldset>
   <legend>{t("callQ")}</legend>
   <p class="muted">{t("callHint")}</p>
@@ -85,5 +87,5 @@
   {/each}
 {/if}
 
-<button class="main" disabled={!ready} onclick={send}>{t("vote")}</button>
+<button class="main" disabled={!ready} onclick={send}>{t(judge ? "vote" : "done")}</button>
 {#if !ready}<p class="muted">{t("chooseBoth")}</p>{/if}

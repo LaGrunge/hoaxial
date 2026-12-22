@@ -6,7 +6,9 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"math/big"
 	"net"
 	"net/http"
@@ -156,11 +158,30 @@ func (s *Server) address(r *http.Request) string {
 	return addressKey(host)
 }
 
+// NewRoom is what a television sends to open a room.
+type NewRoom struct {
+	Seen    []string `json:"seen"`    // cases already played at this television, oldest first
+	Minutes int      `json:"minutes"` // for every move, 0 means the default
+}
+
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	owner := s.address(r)
 	if !s.limit.get(owner).create.Allow() {
 		fail(w, http.StatusTooManyRequests, "too_many_requests")
 		return
+	}
+	var in NewRoom
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil && !errors.Is(err, io.EOF) {
+		fail(w, http.StatusBadRequest, errMove.Error())
+		return
+	}
+	timings := s.cfg.Timings
+	if in.Minutes < 0 || in.Minutes > maxMinutes {
+		fail(w, http.StatusBadRequest, errMove.Error())
+		return
+	}
+	if in.Minutes > 0 {
+		timings.Move = time.Duration(in.Minutes) * time.Minute
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -182,8 +203,9 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	for s.rooms[code] != nil {
 		code = newCode()
 	}
-	room := newRoom(code, false, s.cfg.Timings)
+	room := newRoom(code, false, timings)
 	room.owner = owner
+	room.seen = game.Known(in.Seen)
 	s.rooms[code] = room
 	reply(w, http.StatusCreated, map[string]string{"code": code})
 }
