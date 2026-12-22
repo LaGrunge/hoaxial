@@ -177,7 +177,9 @@
 
       {#if table.phase === "over"}
         <div class="leaf"><Finale {table} you={me.you} /></div>
-        {#if isHost}<button class="main" onclick={() => room.send({ type: "again" })}>{t("again")}</button>{/if}
+        {#if isHost}<button class="main" onclick={() => room.send({ type: "again" })}>{t("again")}</button>
+        {:else}<p>{t("waitHost", s.seats[s.host].name)}</p>{/if}
+        <button class="quiet" onclick={leave}>{t("leave")}</button>
       {:else}
 
         {#if s.paused}

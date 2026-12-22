@@ -42,7 +42,7 @@
 
 {#if judge}
   <Thesis thesis={table.thesis} brief />
-  {@render tokens(t("verdictQ"), t("secretVote"), [x(table.thesis.text), x(table.thesis.against)], "verdict", verdict, (n) => (verdict = n))}
+  {@render tokens(t("verdictQ"), t(table.players.length > 3 ? "secretVote" : "openVerdict"), [x(table.thesis.text), x(table.thesis.against)], "verdict", verdict, (n) => (verdict = n))}
   {@render tokens(t("speechQ"), t("openVote"), [0, 1].map((k) => `${t(sides[k])}: ${table.players[table.debaters[k]]}`), "speech", speech, (n) => (speech = n))}
 {/if}
 

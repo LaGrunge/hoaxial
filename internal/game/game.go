@@ -178,6 +178,7 @@ type Game struct {
 	table      []tableCard
 	returned   [][]Card // cards that lost the lot this round, by author
 	tricks     [2]string
+	dealt      [][]string // fallacies a player has already had
 	step       int
 	revealed   [2]bool
 	trickUsed  [2]bool
@@ -285,10 +286,16 @@ func (g *Game) sideOf(p int) (side Side, ok bool) {
 
 func (g *Game) startRound() {
 	g.table, g.returned = nil, make([][]Card, len(g.names))
+	if g.dealt == nil {
+		g.dealt = make([][]string, len(g.names))
+	}
 	g.step, g.revealed, g.trickUsed, g.result = 0, [2]bool{}, [2]bool{}, nil
 	g.ballots = make([]*Ballot, len(g.names))
 	for s := range g.tricks {
-		g.tricks[s] = set.trickNames[g.rng.IntN(len(set.trickNames))]
+		p := g.slot().debaters[s]
+		fresh := slices.DeleteFunc(slices.Clone(set.trickNames), func(t string) bool { return slices.Contains(g.dealt[p], t) })
+		g.tricks[s] = fresh[g.rng.IntN(len(fresh))]
+		g.dealt[p] = append(g.dealt[p], g.tricks[s])
 	}
 	g.enter(PhaseCards, g.everybody()...)
 }
@@ -461,7 +468,7 @@ func (g *Game) UseClue(p int, c Clue) error {
 			f.Card, f.Author = &c.Card, &c.author
 		} else {
 			v := *c.Voter
-			if v < 0 || v >= len(g.names) || v == p || len(g.votes[v]) == 0 {
+			if g.openVotes() || v < 0 || v >= len(g.names) || v == p || len(g.votes[v]) == 0 {
 				return ErrInvalid
 			}
 			f.Voter, f.Votes = &v, slices.Clone(g.votes[v])
@@ -475,6 +482,10 @@ func (g *Game) UseClue(p int, c Clue) error {
 	}
 	return nil
 }
+
+// openVotes reports whether the only judge votes in the open: the tokens of the verdict
+// are on the television, so a clue about them would tell nothing.
+func (g *Game) openVotes() bool { return len(g.names) == MinPlayers }
 
 func (g *Game) nextRound() {
 	for _, c := range g.table {

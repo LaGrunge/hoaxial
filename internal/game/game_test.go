@@ -537,12 +537,9 @@ func TestClues(t *testing.T) {
 	if g.clues[0] != 2 || len(g.Player(2).Findings) != 0 {
 		t.Fatal("a clue must be paid for and stay private")
 	}
-	if g.Table().CluesSpent != 0 {
-		t.Fatal("the count is visible while others are still deciding")
-	}
 	g.Timeout()
-	if v := g.Table(); v.Phase != PhaseCards || v.CluesSpent != 2 {
-		t.Fatalf("phase %s, %d clues, want 2", v.Phase, v.CluesSpent)
+	if v := g.Table(); v.Phase != PhaseCards {
+		t.Fatalf("phase %s", v.Phase)
 	}
 }
 
@@ -666,6 +663,45 @@ func TestHistoryRepeatsTheVerdicts(t *testing.T) {
 	for i, h := range v.History {
 		if s := v.Final.Stories[i]; h.Resolved != s.Resolved || h.Debaters != s.Debaters || len(h.Raised) == 0 {
 			t.Errorf("round %d: %+v is not %+v", i, h, s)
+		}
+	}
+}
+
+func TestOnlyJudgeHasNoVoteClue(t *testing.T) {
+	for _, players := range []int{3, 4} {
+		offered := false
+		playRandom(t, players, 5, func(g *Game) {
+			for p := range players {
+				offered = offered || len(g.Player(p).Voters) > 0
+				if players == 3 && g.phase.name == PhaseClues && g.phase.pending[p] {
+					if err := g.UseClue(p, Clue{Voter: ptr((p + 1) % 3)}); !errors.Is(err, ErrInvalid) {
+						t.Fatalf("a clue about an open vote: %v", err)
+					}
+				}
+			}
+		})
+		if offered != (players > 3) {
+			t.Errorf("%d players: vote clues offered: %v", players, offered)
+		}
+	}
+}
+
+func TestTricksDoNotRepeatForAPlayer(t *testing.T) {
+	for players := MinPlayers; players <= MaxPlayers; players++ {
+		for seed := range uint64(30) {
+			had, last := map[int][]string{}, -1
+			playRandom(t, players, seed, func(g *Game) {
+				if g.round == last {
+					return
+				}
+				last = g.round
+				for s, p := range g.slot().debaters {
+					if slices.Contains(had[p], g.tricks[s]) {
+						t.Fatalf("%d players, seed %d, round %d: %q again", players, seed, g.round, g.tricks[s])
+					}
+					had[p] = append(had[p], g.tricks[s])
+				}
+			})
 		}
 	}
 }

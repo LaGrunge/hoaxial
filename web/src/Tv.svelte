@@ -159,13 +159,12 @@
         {:else}
           <h2>{t("whatIf")}</h2>
           <p>{late ? call : t("tv_guess")}</p>
-          <p>{t("cluesSpent", table!.cluesSpent)}</p>
         {/if}
       </div>{/key}
     {:else}
       <div class={["board", phase]}>
         {#if !table}
-          <div class="leaf code"><span>{t("scan", location.host)}</span><b>{code.slice(0, 3)} {code.slice(3)}</b><span>{seats.length < 3 ? t("waitingPlayers") : t("waitHost", seats[s.host].name)}</span></div>
+          <div class="leaf code"><span>{t("scan", location.host)}</span><b>{code.slice(0, 3)} {code.slice(3)}</b><span>{!seats.length ? t("firstLeads") : seats.length < 3 ? t("waitingPlayers") : t("waitHost", seats[s.host].name)}</span></div>
           <div class="leaf qr" role="img" aria-label="QR">{@html qr}</div>
           {#if warming}
             {const w = $derived(warmupOf(code, warm!.turn))}

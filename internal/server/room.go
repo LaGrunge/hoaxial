@@ -55,6 +55,7 @@ type member struct {
 	facts               []int
 	trick               bool
 	warm                *game.Side // vote in the warm-up of the lobby
+	gone                bool       // left after the finale, the seat goes with the next lobby
 }
 
 // warmShow is how long the lobby reads the result of a warm-up vote.
@@ -178,12 +179,12 @@ func (r *Room) worn(avatar string) bool {
 }
 
 func (r *Room) index(token string) int {
-	return slices.IndexFunc(r.members, func(m *member) bool { return token != "" && m.token == token })
+	return slices.IndexFunc(r.members, func(m *member) bool { return token != "" && m.token == token && !m.gone })
 }
 
 // host is the first player who is online.
 func (r *Room) host() int {
-	return max(0, slices.IndexFunc(r.members, func(m *member) bool { return m.online > 0 }))
+	return max(0, slices.IndexFunc(r.members, func(m *member) bool { return m.online > 0 && !m.gone }))
 }
 
 // watch subscribes a screen. An empty token is a television; ok is false if the
@@ -350,10 +351,14 @@ func (r *Room) apply(p int, m Move) error {
 		}
 		return r.manage(m)
 	case "leave":
-		if r.game != nil {
+		if r.game == nil {
+			r.members = slices.Delete(r.members, p, p+1)
+			return nil
+		}
+		if r.game.Phase() != game.PhaseOver {
 			return errPhase
 		}
-		r.members = slices.Delete(r.members, p, p+1)
+		r.members[p].gone = true // the finale still shows everybody
 		return nil
 	case "warmup":
 		if r.game != nil || r.warmDone {
@@ -473,6 +478,7 @@ func (r *Room) manage(m Move) error {
 		}
 		r.stopClock()
 		r.game = nil
+		r.members = slices.DeleteFunc(r.members, func(m *member) bool { return m.gone })
 		r.nextWarmup()
 	}
 	return nil

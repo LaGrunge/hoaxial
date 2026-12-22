@@ -21,6 +21,8 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .tools button:focus-visible { outline-color: var(--lit); }
 .tools svg { width: 2.2cqw; min-width: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .tools { grid-column: 3; }
+/* The sheet hangs over the right corner, so the buttons move out from under it. */
+:is(.guess, .over) .tools { margin-right: 36cqw; }
 .sky .clock { background: var(--lit); color: var(--ink); font: 800 3.5cqw / 1 var(--display); padding: 0.06em 0.5em 0.1em; border-radius: 0.6cqw; }
 .sky .clock small { font-size: 0.5em; margin: 0; }
 .sky .clock.late:not(.still) { animation: blink 1s steps(2, jump-none) infinite; }

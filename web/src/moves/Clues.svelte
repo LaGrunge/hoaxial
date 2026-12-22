@@ -7,6 +7,7 @@
   let { room, me }: { room: Room; me: PlayerView } = $props();
   const table = $derived(me.table);
   const cards = $derived((table.cards ?? []).filter((c) => !c.fromDeck && c.id !== me.mine));
+  const useful = $derived(me.clues > 0 && (cards.length > 0 || !!me.voters?.length));
   let pick = $state("");
 
   function spend() {
@@ -15,7 +16,7 @@
   }
 </script>
 
-{#if me.clues > 0}
+{#if useful}
   {#if cards.length}
     <fieldset>
       <legend>{t("clueCard")}</legend>
@@ -34,6 +35,6 @@
   {/if}
 {/if}
 <div class="dock">
-  <button onclick={() => room.send({ type: "clue", clue: {} })}>{t(me.clues > 0 ? "keepClue" : "next")}</button>
-  {#if me.clues > 0}<button class="main" disabled={!pick} onclick={spend}>{t("spend")}</button>{/if}
+  <button onclick={() => room.send({ type: "clue", clue: {} })}>{t(useful ? "keepClue" : "next")}</button>
+  {#if useful}<button class="main" disabled={!pick} onclick={spend}>{t("spend")}</button>{/if}
 </div>

@@ -680,3 +680,38 @@ func TestLobbyWarmsUp(t *testing.T) {
 		t.Error("the warm-up goes on in the match")
 	}
 }
+
+func TestLeavingAfterTheFinale(t *testing.T) {
+	ms := time.Millisecond
+	r, tokens := room(t, 4, Timings{ms, ms, ms, ms})
+	do := func(p int, m string) error { return r.Do(tokens[p], Move{Type: m}) }
+	if err := do(0, "start"); err != nil {
+		t.Fatal(err)
+	}
+	if err := do(1, "leave"); !errors.Is(err, errPhase) {
+		t.Fatalf("left in the middle of the match: %v", err)
+	}
+	for end := time.Now().Add(10 * time.Second); phase(r) != game.PhaseOver; time.Sleep(ms) {
+		if phase(r) == game.PhaseCards {
+			_ = do(0, "skip")
+		}
+		if time.Now().After(end) {
+			t.Fatalf("stuck in %s", phase(r))
+		}
+	}
+	if err := do(1, "leave"); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := r.State(""); len(s.Seats) != 4 || s.Table.Final == nil {
+		t.Fatal("the finale has lost a player")
+	}
+	if _, ok := r.State(tokens[1]); ok {
+		t.Fatal("still has a seat")
+	}
+	if err := do(0, "again"); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := r.State(""); len(s.Seats) != 3 {
+		t.Fatalf("%d seats in the new lobby", len(s.Seats))
+	}
+}

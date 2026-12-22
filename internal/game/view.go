@@ -5,24 +5,23 @@ import "slices"
 // TableView is what the television and every phone may show. It must never carry a
 // secret: no roles, authors, unrevealed modifiers, personal votes or running scores.
 type TableView struct {
-	Phase      Phase       `json:"phase"`
-	Round      int         `json:"round"` // from zero
-	Rounds     int         `json:"rounds"`
-	Players    []string    `json:"players"`
-	Thesis     Thesis      `json:"thesis"`
-	Debaters   [2]int      `json:"debaters"`
-	Pending    []int       `json:"pending"`
-	Cards      []TableCard `json:"cards,omitempty"`
-	Step       int         `json:"step"`
-	Speaker    *int        `json:"speaker,omitempty"`
-	Result     *Result     `json:"result,omitempty"`
-	CluesSpent int         `json:"cluesSpent"` // after the previous verdict
-	Goals      Score       `json:"goals"`      // what each path takes, the same for everybody
-	CluesLeft  bool        `json:"cluesLeft"`  // somebody could spend a clue after this verdict
-	History    []Past      `json:"history"`    // verdicts so far, everybody has seen them
-	Agreed     int         `json:"agreed"`     // verdicts that match the real ones
-	Compared   int         `json:"compared"`   // out of so many
-	Final      *Final      `json:"final,omitempty"`
+	Phase     Phase       `json:"phase"`
+	Round     int         `json:"round"` // from zero
+	Rounds    int         `json:"rounds"`
+	Players   []string    `json:"players"`
+	Thesis    Thesis      `json:"thesis"`
+	Debaters  [2]int      `json:"debaters"`
+	Pending   []int       `json:"pending"`
+	Cards     []TableCard `json:"cards,omitempty"`
+	Step      int         `json:"step"`
+	Speaker   *int        `json:"speaker,omitempty"`
+	Result    *Result     `json:"result,omitempty"`
+	Goals     Score       `json:"goals"`     // what each path takes, the same for everybody
+	CluesLeft bool        `json:"cluesLeft"` // somebody could spend a clue after this verdict
+	History   []Past      `json:"history"`   // verdicts so far, everybody has seen them
+	Agreed    int         `json:"agreed"`    // verdicts that match the real ones
+	Compared  int         `json:"compared"`  // out of so many
+	Final     *Final      `json:"final,omitempty"`
 }
 
 // Past is a finished round as the table remembers it.
@@ -56,24 +55,20 @@ type Final struct {
 // Table returns the public view.
 func (g *Game) Table() TableView {
 	v := TableView{
-		Phase:      g.phase.name,
-		Round:      g.round,
-		Rounds:     len(g.rounds),
-		Players:    slices.Clone(g.names),
-		Thesis:     g.slot().thesis,
-		Debaters:   g.slot().debaters,
-		Pending:    g.Pending(),
-		Step:       g.step,
-		Result:     g.result,
-		CluesSpent: g.cluesSpent,
-		Goals:      Thresholds(len(g.names)),
-		CluesLeft:  g.phase.name == PhaseClues && g.cluesSpent+sum(g.clues) > 0,
-		History:    slices.Clone(g.history),
-		Agreed:     g.agreed,
-		Compared:   g.compared,
-	}
-	if g.phase.name == PhaseClues {
-		v.CluesSpent = 0 // counted aloud only when everybody has decided
+		Phase:     g.phase.name,
+		Round:     g.round,
+		Rounds:    len(g.rounds),
+		Players:   slices.Clone(g.names),
+		Thesis:    g.slot().thesis,
+		Debaters:  g.slot().debaters,
+		Pending:   g.Pending(),
+		Step:      g.step,
+		Result:    g.result,
+		Goals:     Thresholds(len(g.names)),
+		CluesLeft: g.phase.name == PhaseClues && g.cluesSpent+sum(g.clues) > 0,
+		History:   slices.Clone(g.history),
+		Agreed:    g.agreed,
+		Compared:  g.compared,
 	}
 	if g.phase.name != PhaseCards {
 		for i, c := range g.table {
@@ -169,7 +164,7 @@ func (g *Game) Player(p int) PlayerView {
 		v.Called = &right
 	}
 	for q := range g.names {
-		if q != p && len(g.votes[q]) > 0 {
+		if q != p && !g.openVotes() && len(g.votes[q]) > 0 {
 			v.Voters = append(v.Voters, q)
 		}
 	}

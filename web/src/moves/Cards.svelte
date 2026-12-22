@@ -38,4 +38,5 @@
     {/if}
   {/each}
 </div>
+<p class="muted">{t("refill")}</p>
 <button onclick={() => room.send({ type: "pass" })}>{t("pass")}</button>

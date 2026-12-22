@@ -6,7 +6,7 @@
 </script>
 
 <div class="leaf win">
-  <p>{t("winHow")}</p>
+  <p>{t("winHow")} <strong>{t("winRule")}</strong></p>
   <p><strong>{t("orator")}, {t("need", goals.orator)}.</strong> {t("winOrator")}</p>
   <p><strong>{t("ideologue")}, {t("need", goals.ideologue)}.</strong> {t("winIdeologue")}</p>
   <p><strong>{t("detective")}, {t("need", goals.detective)}.</strong> {t("winDetective")}</p>

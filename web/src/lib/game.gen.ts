@@ -222,7 +222,6 @@ export interface TableView {
   step: number /* int */;
   speaker?: number /* int */;
   result?: Result;
-  cluesSpent: number /* int */; // after the previous verdict
   goals: Score; // what each path takes, the same for everybody
   cluesLeft: boolean; // somebody could spend a clue after this verdict
   history: Past[]; // verdicts so far, everybody has seen them
