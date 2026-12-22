@@ -156,6 +156,10 @@
         </label>
         <button class="main" disabled={s.seats.length < 3} onclick={() => room.send({ type: "start" })}>{t("start")}</button>
         {#if s.seats.length < 3}<p class="muted">{t("needPlayers")}</p>{/if}
+        <details>
+          <summary>{t("tvHowTitle")}</summary>
+          <ol class="plain"><li>{t("tvHow1", location.host)}</li><li>{t("tvHow2", code)}</li><li>{t("tvHow3", t("showTable"))}</li></ol>
+        </details>
       {:else}
         <p>{t("waitHost", s.seats[s.host].name)}</p>
       {/if}

@@ -98,6 +98,7 @@ header .me b { overflow: hidden; text-overflow: ellipsis; }
 .curtained.big { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 1rem; }
 .curtained.big .portrait { width: min(230px, 70vw); }
 .likes { display: grid; gap: 0.7rem; }
+.plain { margin: 0.5rem 0 0; padding-left: 1.3rem; display: grid; gap: 0.4rem; }
 .narrow .howto ol { margin: 0.5rem 0 0; padding-left: 1.3rem; display: grid; gap: 0.5rem; }
 /* The main action never hides below the fold. */
 .dock { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 -1rem; padding: 0.6rem 1rem; background: var(--wall); border-top: 3px solid var(--ink); }

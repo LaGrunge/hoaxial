@@ -3,6 +3,7 @@
   import { errorText, t } from "./lib/i18n.svelte";
   import { choose, motion } from "./lib/motion.svelte";
   import { api, seen } from "./lib/net.svelte";
+  import { screenSize } from "./lib/screen.svelte";
   import type { Listing } from "./lib/server.gen";
 
   let { go }: { go: (to: string) => void } = $props();
@@ -62,8 +63,8 @@
     </section>
     <section class="leaf newroom">
       <h2>{t("newRoom")}</h2>
-      <p class="muted">{t("makeTvHint")}</p>
-      <button class="wide" onclick={openTable}>{t("makeTv")}</button>
+      <p class="muted">{t(screenSize.small ? "makeRoomHint" : "makeTvHint")}</p>
+      <button class="wide" onclick={openTable}>{t(screenSize.small ? "makeRoom" : "makeTv")}</button>
       <label>
         {t("moveTime")}
         <select bind:value={minutes}>

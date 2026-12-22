@@ -2,6 +2,7 @@
   import { avatar, avatarIds } from "./lib/people";
   import { errorText, t, type Key } from "./lib/i18n.svelte";
   import { api, seat } from "./lib/net.svelte";
+  import { screenSize } from "./lib/screen.svelte";
   import type { RoomInfo } from "./lib/server.gen";
 
   let { code, go }: { code: string; go: (to: string) => void } = $props();
@@ -43,6 +44,12 @@
 
 <main class="narrow">
   <h1>{t("room", code)}</h1>
+  {#if !screenSize.small}
+    <section class="leaf">
+      <p>{t("bigScreen")}</p>
+      <button onclick={() => go(`/tv/${code}`)}>{t("showTable")}</button>
+    </section>
+  {/if}
   <form onsubmit={join}>
     <label>
       {t("yourName")}
