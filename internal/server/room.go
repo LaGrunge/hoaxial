@@ -1,0 +1,484 @@
+package server
+
+import (
+	"crypto/rand"
+	"encoding/binary"
+	"errors"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/LaGrunge/hoaxial/internal/game"
+)
+
+// Timings is how long the table waits in each phase.
+type Timings struct {
+	Cards, Speech, Reply, Vote, Clues, Guess time.Duration
+	// Grace passes between the zero on the clock and the neutral move, so that a
+	// debater can still mark facts and a late vote is not lost on the way.
+	Grace time.Duration
+}
+
+// DefaultTimings follow docs/rules.md; the card phase includes reading the case.
+var DefaultTimings = Timings{
+	Cards: 75 * time.Second, Speech: 75 * time.Second, Reply: 45 * time.Second,
+	Vote: 60 * time.Second, Clues: 40 * time.Second, Guess: 90 * time.Second,
+	Grace: 10 * time.Second,
+}
+
+const maxName = 16
+
+var (
+	errFull    = errors.New("room_full")
+	errStarted = errors.New("already_started")
+	errName    = errors.New("bad_name")
+	errTaken   = errors.New("name_taken")
+	errAvatar  = errors.New("bad_avatar")
+	errHost    = errors.New("host_only")
+	errPlayers = errors.New("wrong_player_count")
+	errMove    = errors.New("invalid")
+	errPhase   = errors.New("not_now")
+
+	avatarID = regexp.MustCompile(`^[a-z0-9-]{1,24}$`)
+)
+
+type member struct {
+	token, name, avatar string
+	online              int // open connections
+	facts               []int
+	trick               bool
+}
+
+// Room is one company: a lobby and the match it plays.
+type Room struct {
+	code string
+	t    Timings
+
+	mu       sync.Mutex
+	open     bool
+	closed   bool
+	members  []*member
+	game     *game.Game
+	timer    *time.Timer
+	turn     int // grows with every timer, so that a stale one does nothing
+	deadline time.Time
+	left     time.Duration // time left on a paused clock
+	paused   bool
+	watchers map[chan struct{}]bool
+	lastUsed time.Time
+}
+
+func newRoom(code string, open bool, t Timings) *Room {
+	return &Room{code: code, open: open, t: t, watchers: map[chan struct{}]bool{}, lastUsed: time.Now()}
+}
+
+// Seat is a player as everybody sees them.
+type Seat struct {
+	Name   string `json:"name"`
+	Avatar string `json:"avatar"`
+	Online bool   `json:"online"`
+}
+
+// State is the full picture for one screen. Every change sends a new one, so a
+// screen that lost its connection needs nothing but the latest state.
+type State struct {
+	Type     string           `json:"type"`
+	Code     string           `json:"code"`
+	Open     bool             `json:"open"`
+	Seats    []Seat           `json:"seats"`
+	Host     int              `json:"host"`
+	You      *int             `json:"you,omitempty"`
+	Table    *game.TableView  `json:"table,omitempty"`  // for a television
+	Player   *game.PlayerView `json:"player,omitempty"` // for a phone
+	Marked   []int            `json:"marked,omitempty"` // facts the speaker has marked so far
+	Trick    bool             `json:"trickMarked,omitempty"`
+	Paused   bool             `json:"paused"`
+	TimeLeft int64            `json:"timeLeft"` // milliseconds
+}
+
+// Move is a message from a phone. Type selects which fields matter.
+type Move struct {
+	Type   string         `json:"type"`
+	Card   int            `json:"card"`
+	Side   game.Side      `json:"side"`
+	Facts  []int          `json:"facts"`
+	Trick  bool           `json:"trick"`
+	Ballot game.Ballot    `json:"ballot"`
+	Clue   game.Clue      `json:"clue"`
+	Roles  map[int]string `json:"roles"`
+	Player int            `json:"player"`
+	On     bool           `json:"on"`
+	Avatar string         `json:"avatar"`
+}
+
+func cleanName(s string) (string, error) {
+	s = strings.Join(strings.Fields(s), " ")
+	if s == "" || utf8.RuneCountInString(s) > maxName || strings.ContainsFunc(s, func(r rune) bool { return !unicode.IsPrint(r) }) {
+		return "", errName
+	}
+	return s, nil
+}
+
+// Join seats a new player and returns the secret token of the seat.
+func (r *Room) Join(name, avatar string) (string, error) {
+	name, err := cleanName(name)
+	if err != nil {
+		return "", err
+	}
+	if !avatarID.MatchString(avatar) {
+		return "", errAvatar
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	switch {
+	case r.closed || r.game != nil:
+		return "", errStarted
+	case len(r.members) == game.MaxPlayers:
+		return "", errFull
+	case slices.ContainsFunc(r.members, func(m *member) bool { return strings.EqualFold(m.name, name) }):
+		return "", errTaken
+	}
+	m := &member{token: rand.Text(), name: name, avatar: avatar}
+	r.members = append(r.members, m)
+	r.changed()
+	return m.token, nil
+}
+
+func (r *Room) index(token string) int {
+	return slices.IndexFunc(r.members, func(m *member) bool { return token != "" && m.token == token })
+}
+
+// host is the first player who is online.
+func (r *Room) host() int {
+	return max(0, slices.IndexFunc(r.members, func(m *member) bool { return m.online > 0 }))
+}
+
+// watch subscribes a screen. An empty token is a television; ok is false if the
+// token is unknown, for example after the player was removed.
+func (r *Room) watch(token string) (changes chan struct{}, stop func(), ok bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return nil, nil, false
+	}
+	var m *member
+	if token != "" {
+		i := r.index(token)
+		if i < 0 {
+			return nil, nil, false
+		}
+		m = r.members[i]
+		m.online++
+	}
+	ch := make(chan struct{}, 1)
+	r.watchers[ch] = true
+	r.changed()
+	return ch, func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		delete(r.watchers, ch)
+		if m != nil {
+			m.online--
+		}
+		r.changed()
+	}, true
+}
+
+// changed wakes every screen. A screen that is behind gets one wake-up, not a queue.
+func (r *Room) changed() {
+	r.lastUsed = time.Now()
+	for ch := range r.watchers {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// State returns what the owner of the token may see; ok is false if there is no such seat.
+func (r *Room) State(token string) (s State, ok bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return s, false
+	}
+	s = State{Type: "state", Code: r.code, Open: r.open, Host: r.host(), Seats: []Seat{}, Paused: r.paused}
+	for _, m := range r.members {
+		s.Seats = append(s.Seats, Seat{m.name, m.avatar, m.online > 0})
+	}
+	if r.paused {
+		s.TimeLeft = r.left.Milliseconds()
+	} else if r.game != nil {
+		s.TimeLeft = max(0, time.Until(r.deadline).Milliseconds())
+	}
+	if token == "" {
+		if r.game != nil {
+			v := r.game.Table()
+			s.Table = &v
+		}
+		return s, true
+	}
+	i := r.index(token)
+	if i < 0 {
+		return s, false
+	}
+	s.You = &i
+	if r.game != nil {
+		v := r.game.Player(i)
+		s.Player = &v
+		s.Marked, s.Trick = slices.Clone(r.members[i].facts), r.members[i].trick
+	}
+	return s, true
+}
+
+// Do applies a move of the player with this token.
+func (r *Room) Do(token string, m Move) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	p := r.index(token)
+	if r.closed || p < 0 {
+		return errMove
+	}
+	err := r.apply(p, m)
+	switch {
+	case errors.Is(err, game.ErrPhase), errors.Is(err, game.ErrPlayer):
+		return errPhase
+	case errors.Is(err, game.ErrInvalid):
+		return errMove
+	case err != nil:
+		return err
+	}
+	r.changed()
+	return nil
+}
+
+func (r *Room) apply(p int, m Move) error {
+	switch m.Type {
+	case "start", "open", "kick", "pause", "skip", "again":
+		if p != r.host() {
+			return errHost
+		}
+		return r.manage(m)
+	case "leave":
+		if r.game != nil {
+			return errPhase
+		}
+		r.members = slices.Delete(r.members, p, p+1)
+		return nil
+	case "avatar":
+		if r.game != nil {
+			return errPhase
+		}
+		if !avatarID.MatchString(m.Avatar) {
+			return errAvatar
+		}
+		r.members[p].avatar = m.Avatar
+		return nil
+	}
+	if r.game == nil || r.paused {
+		return errPhase
+	}
+	before := r.moment()
+	if err := r.play(p, m); err != nil {
+		return err
+	}
+	if r.moment() != before {
+		r.startClock()
+	}
+	return nil
+}
+
+func (r *Room) play(p int, m Move) error {
+	g := r.game
+	switch m.Type {
+	case "play":
+		return g.PlayCard(p, m.Card, m.Side)
+	case "pass":
+		return g.Pass(p)
+	case "reveal":
+		return g.Reveal(p)
+	case "mark":
+		if g.Phase() != game.PhaseSpeech || !slices.Contains(g.Pending(), p) {
+			return errPhase
+		}
+		if len(m.Facts) > len(g.Table().Cards) {
+			return errMove
+		}
+		r.members[p].facts, r.members[p].trick = m.Facts, m.Trick
+		return nil
+	case "end":
+		return g.EndSpeech(p, m.Facts, m.Trick)
+	case "vote":
+		return g.Vote(p, m.Ballot)
+	case "clue":
+		return g.UseClue(p, m.Clue)
+	case "guess":
+		return g.Guess(p, m.Roles)
+	}
+	return errMove
+}
+
+func (r *Room) manage(m Move) error {
+	playing := r.game != nil && r.game.Phase() != game.PhaseOver
+	switch m.Type {
+	case "open":
+		r.open = m.On
+	case "start":
+		if r.game != nil {
+			return errPhase
+		}
+		if len(r.members) < game.MinPlayers {
+			return errPlayers
+		}
+		var names []string
+		for _, p := range r.members {
+			names = append(names, p.name)
+		}
+		g, err := game.New(names, seed())
+		if err != nil {
+			return err
+		}
+		r.game = g
+		r.startClock()
+	case "kick":
+		if r.game != nil {
+			return errPhase
+		}
+		if m.Player < 0 || m.Player >= len(r.members) || m.Player == r.host() {
+			return errMove
+		}
+		r.members = slices.Delete(r.members, m.Player, m.Player+1)
+	case "pause":
+		if !playing || m.On == r.paused {
+			return errPhase
+		}
+		r.paused = m.On
+		if m.On {
+			r.left = max(0, time.Until(r.deadline))
+			r.stopClock()
+		} else {
+			r.runClock(r.left)
+		}
+	case "skip":
+		if !playing || r.paused {
+			return errPhase
+		}
+		r.timeout()
+	case "again":
+		if r.game == nil || playing {
+			return errPhase
+		}
+		r.stopClock()
+		r.game = nil
+	}
+	return nil
+}
+
+func seed() uint64 {
+	var b [8]byte
+	_, _ = rand.Read(b[:]) // never fails since Go 1.24
+	return binary.LittleEndian.Uint64(b[:])
+}
+
+type moment struct {
+	phase       game.Phase
+	round, step int
+}
+
+func (r *Room) moment() moment {
+	t := r.game.Table()
+	return moment{t.Phase, t.Round, t.Step}
+}
+
+func (r *Room) stopClock() {
+	r.turn++
+	if r.timer != nil {
+		r.timer.Stop()
+	}
+}
+
+// startClock starts the time of a new phase or speech.
+func (r *Room) startClock() {
+	for _, m := range r.members {
+		m.facts, m.trick = nil, false
+	}
+	t := r.game.Table()
+	d := map[game.Phase]time.Duration{
+		game.PhaseCards: r.t.Cards, game.PhaseSpeech: r.t.Speech, game.PhaseVote: r.t.Vote,
+		game.PhaseClues: r.t.Clues, game.PhaseGuess: r.t.Guess,
+	}[t.Phase]
+	if t.Phase == game.PhaseSpeech && t.Step >= 2 {
+		d = r.t.Reply
+	}
+	if t.Phase == game.PhaseOver {
+		r.stopClock()
+		r.deadline = time.Time{}
+		return
+	}
+	r.runClock(d)
+}
+
+func (r *Room) runClock(d time.Duration) {
+	r.stopClock()
+	r.deadline = time.Now().Add(d)
+	turn := r.turn
+	r.timer = time.AfterFunc(d+r.t.Grace, func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if turn == r.turn && !r.closed {
+			r.timeout()
+			r.changed()
+		}
+	})
+}
+
+// timeout moves the table on. A speaker keeps what they have marked.
+func (r *Room) timeout() {
+	if r.game.Phase() == game.PhaseSpeech {
+		p := r.game.Pending()[0]
+		if r.game.EndSpeech(p, r.members[p].facts, r.members[p].trick) == nil {
+			r.startClock()
+			return
+		}
+	}
+	r.game.Timeout()
+	r.startClock()
+}
+
+// idle reports whether nobody has used the room for the given time.
+func (r *Room) idle(empty, silent time.Duration) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	quiet := time.Since(r.lastUsed)
+	return len(r.watchers) == 0 && quiet > empty || quiet > silent
+}
+
+func (r *Room) close() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.stopClock()
+	r.closed = true
+	r.changed()
+}
+
+// Listing is an open room on the join screen.
+type Listing struct {
+	Code    string `json:"code"`
+	Host    string `json:"host"`
+	Players int    `json:"players"`
+	Max     int    `json:"max"`
+}
+
+// listing returns the room if strangers may join it now.
+func (r *Room) listing() (Listing, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.open || r.closed || r.game != nil || len(r.members) == 0 || len(r.members) == game.MaxPlayers || len(r.watchers) == 0 {
+		return Listing{}, false
+	}
+	return Listing{r.code, r.members[r.host()].name, len(r.members), game.MaxPlayers}, true
+}
