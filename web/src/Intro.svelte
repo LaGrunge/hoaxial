@@ -1,11 +1,11 @@
 <script lang="ts">
   // Before the first round: meet your secret role and learn what it wants.
-  import type { Role } from "./lib/game.gen";
+  import type { Role, Score } from "./lib/game.gen";
   import { lang, t, x, quote } from "./lib/i18n.svelte";
   import Win from "./Win.svelte";
   import { quip, roleFigure } from "./lib/people";
 
-  let { role, done }: { role: Role; done: () => void } = $props();
+  let { role, goals, done }: { role: Role; goals: Score; done: () => void } = $props();
   let open = $state(false);
   let page = $state(0);
 </script>
@@ -13,7 +13,7 @@
 {#if page === 1}
   <section class="intro">
     <h1>{t("howToWin")}</h1>
-    <Win />
+    <Win {goals} />
     <p>{t("winWhere")}</p>
     <button class="main" onclick={done}>{t("introGo")}</button>
   </section>

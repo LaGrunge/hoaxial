@@ -20,6 +20,7 @@
   import { choose, motion, skipScenes } from "./lib/motion.svelte";
   import { avatar, roleFigure } from "./lib/people";
   import { api, Room, seat } from "./lib/net.svelte";
+  import { onWarmup, warmupOf } from "./lib/voice";
 
   let { code, token, go }: { code: string; token: string; go: (to: string) => void } = $props();
   // svelte-ignore state_referenced_locally
@@ -124,6 +125,22 @@
           </li>
         {/each}
       </ul>
+      {#if s.warmup && s.you !== undefined && s.seats.length > 1}
+        {const w = $derived(warmupOf(code, s.warmup.turn))}
+        {const mine = $derived(s.warmup.votes[s.you])}
+        <section class="leaf warm">
+          <h2>{w.text}?</h2>
+          {#if s.warmup.done}<p class="result">{onWarmup(w, s.warmup.votes)}</p>
+          {:else}
+            <div class="split">
+              {#each ["pro", "con"] as const as side, k (side)}
+                <button class={["side", side]} aria-pressed={mine === k} onclick={() => room.send({ type: "warmup", side: k })}>{t(side)}</button>
+              {/each}
+            </div>
+            <p class="muted">{t(mine < 0 ? "warmupHint" : "warmupWait")}</p>
+          {/if}
+        </section>
+      {/if}
       {#if isHost}
         <label class="check">
           <input type="checkbox" checked={s.open} onchange={(e) => room.send({ type: "open", on: e.currentTarget.checked })} />
@@ -143,7 +160,7 @@
       </div>
       <button class="quiet" onclick={leave}>{t("leave")}</button>
     {:else if meeting}
-      <Intro role={me.role} done={introduced} />
+      <Intro role={me.role} goals={table.goals} done={introduced} />
     {:else}
       <header>
         <p class="me"><span class="portrait">{@html avatar(s.seats[me.you].avatar)}</span><b>{me.table.players[me.you]}</b><small>{t("round", table.round + 1, table.rounds)}</small></p>
@@ -207,8 +224,14 @@
         {/if}
         <details>
           <summary>{t("howToWin")}</summary>
-          <Win />
+          <Win goals={table.goals} />
         </details>
+        {#if table.phase !== "guess"}
+          <details>
+            <summary>{t("allRoles")}</summary>
+            <ul>{#each box.roles as r (r.name)}<li><b>{x(r.name)}.</b> {t("loves", r.loves.map(x).join(", "))}</li>{/each}</ul>
+          </details>
+        {/if}
         {#if isHost}
           <details>
             <summary>{t("hostTools")}</summary>

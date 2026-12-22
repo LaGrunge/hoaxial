@@ -17,6 +17,7 @@ type TableView struct {
 	Speaker    *int        `json:"speaker,omitempty"`
 	Result     *Result     `json:"result,omitempty"`
 	CluesSpent int         `json:"cluesSpent"` // after the previous verdict
+	Goals      Score       `json:"goals"`      // what each path takes, the same for everybody
 	Agreed     int         `json:"agreed"`     // verdicts that match the real ones
 	Compared   int         `json:"compared"`   // out of so many
 	Final      *Final      `json:"final,omitempty"`
@@ -55,6 +56,7 @@ func (g *Game) Table() TableView {
 		Step:       g.step,
 		Result:     g.result,
 		CluesSpent: g.cluesSpent,
+		Goals:      Thresholds(len(g.names)),
 		Agreed:     g.agreed,
 		Compared:   g.compared,
 	}

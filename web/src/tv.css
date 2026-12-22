@@ -44,6 +44,7 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .crowd .bunting th, .crowd .bunting td { padding-block: 0.24em; }
 .crowd .box { padding: 1.9cqw 0.8cqw 0.4cqw; font-size: 1.25cqw; line-height: 1.15; gap: 0.1cqw; }
 .crowd .box em { font-size: 3.6cqw; }
+.crowd .caretaker { font-size: 1.35cqw; min-height: 2cqw; }
 .crowd .leaf.note { font-size: 1.12cqw; padding-block: 0.4cqw; }
 
 .window { --cloth: oklch(0.58 0.12 calc(20 + var(--seat) * 135)); position: relative; display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); min-width: 0; }
@@ -96,6 +97,12 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .tv .howto li { counter-increment: n; }
 .tv .howto li::before { content: counter(n); display: block; font: 800 2.4cqw / 1.1 var(--display); }
 
+.tv .warm { grid-column: 1 / 3; background: var(--lit); rotate: 0.4deg; min-height: 19cqw; padding: 1.5cqw 2.4cqw; display: flex; flex-direction: column; justify-content: center; gap: 1.1cqw; font-size: 2cqw; }
+.warm h3 { font: 800 1.75cqw / 1.2 var(--display); }
+.warm .question { font: 800 4.2cqw / 1.05 var(--display); text-wrap: balance; }
+.warm .question::after { content: "?"; }
+.tv .warm .result { align-self: flex-start; font: 800 2.3cqw / 1.15 var(--display); background: var(--sky); color: var(--leaf); padding: 0.2em 0.6em 0.3em; rotate: -1deg; }
+
 .board.cards { grid-template-rows: 2.6fr 1fr; }
 .case { grid-column: 1 / 3; rotate: -0.8deg; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.2cqw; padding: 1.6cqw 2.4cqw; }
 .case p { font-size: 2.1cqw; line-height: 1.32; }
@@ -107,7 +114,13 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .stake.con { rotate: 1deg; }
 .stake b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 2.3cqw / 1.15 var(--display); }
 
-.board.speech, .board.vote { grid-template-rows: auto minmax(0, 1fr); row-gap: 0.9cqw; padding-top: 1.3cqw; }
+.board.speech { grid-template-rows: auto minmax(0, 1fr) auto; }
+.order { grid-column: 1 / 3; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6cqw; font-size: 1.3cqw; line-height: 1.3; }
+.order li { display: flex; justify-content: center; gap: 0.4em; padding: 0.12em 0.6em; white-space: nowrap; color: var(--leaf); border: 0.2cqw solid color-mix(in oklch, var(--leaf), transparent 45%); }
+.order b { overflow: hidden; text-overflow: ellipsis; }
+.order .past { opacity: 0.6; text-decoration: line-through; }
+.order [aria-current] { background: var(--leaf); color: var(--ink); border-color: var(--ink); font-weight: 800; }
+.board.speech, .board.vote { row-gap: 0.9cqw; padding-top: 1.3cqw; }
 .leaf.mini { grid-column: 1 / 3; font-size: 1.6cqw; line-height: 1.2; font-weight: 600; padding: 0.7cqw 1.4cqw; rotate: -0.4deg; }
 .column { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 0.7cqw; min-width: 0; }
 .column h3 { display: flex; align-items: center; gap: 0.5cqw; font-size: 1.8cqw; font-weight: 800; color: var(--leaf); white-space: nowrap; }
@@ -118,7 +131,9 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .column .cards > :nth-child(odd) { rotate: -0.7deg; }
 .column .cards > :nth-child(even) { rotate: 0.6deg; }
 .column .card { font-size: 1.7cqw; line-height: 1.18; }
-.column .card .kind { font-size: 0.78em; flex-wrap: nowrap; white-space: nowrap; }
+.column .card .kind b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.column .card .kind em { flex: none; }
+.column .card .kind { font-size: 0.74em; flex-wrap: nowrap; white-space: nowrap; }
 .column .card .truth { margin: 0.1em 0 0 auto; display: table; font-size: 0.85em; }
 .snug .cards { gap: 0.6cqw; }
 .snug .card { font-size: 1.4cqw; padding-top: 0.45em; }
@@ -138,20 +153,24 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .packed .card { font-size: 1.15cqw; line-height: 1.05; padding: 0.12em 0.7em; }
 .packed .card.complication { padding-block: 0.5em; }
 
-.board.clues { grid-template-rows: 11.5cqw minmax(0, 1fr) auto; }
-.case.small { gap: 0.6cqw; justify-content: start; z-index: 2; }
-.case.small { padding: 1cqw 1.6cqw; }
+.board.clues { grid-template-rows: auto minmax(0, 1fr) auto auto; row-gap: 1cqw; }
+/* The stamp has its own half of the leaf and never covers a word. */
+.case.small { display: grid; grid-template-columns: 1fr 1.05fr; align-items: center; gap: 1.6cqw; z-index: 2; min-height: 10.5cqw; padding: 0.8cqw 1.6cqw; }
 .case.small p { font-size: 1.6cqw; line-height: 1.25; }
-.stamp { position: absolute; right: 2cqw; bottom: -2.4cqw; max-width: 80%; rotate: -5deg; z-index: 2; color: var(--sky); background: color-mix(in oklch, var(--leaf), transparent 12%); border: 0.55cqw double var(--sky); outline: 0.25cqw solid var(--sky); outline-offset: 0.35cqw; border-radius: 0.5cqw; padding: 0.1em 0.5em 0.2em; font: 800 3.1cqw / 1.05 var(--display); text-align: center; text-wrap: balance; animation: stamp 0.32s calc(var(--d) * var(--k) * 1s) cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.stamp { justify-self: center; rotate: -4deg; color: var(--sky); background: color-mix(in oklch, var(--leaf), transparent 12%); border: 0.55cqw double var(--sky); outline: 0.25cqw solid var(--sky); outline-offset: 0.35cqw; border-radius: 0.5cqw; padding: 0.1em 0.5em 0.2em; font: 800 3.1cqw / 1.05 var(--display); text-align: center; text-wrap: balance; animation: stamp 0.32s calc(var(--d) * var(--k) * 1s) cubic-bezier(0.5, 0, 0.9, 0.6) both; }
 .stamp.long { font-size: 2.5cqw; }
 .stamp small { display: block; margin: 0; font-size: 0.5em; font-weight: 800; letter-spacing: 0.12em; }
-.boxes { grid-column: 1 / 3; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw; margin-top: 1.2cqw; min-height: 0; }
+.boxes { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6cqw; min-height: 0; }
 .box { position: relative; border: 0.4cqw solid var(--ink); border-radius: 1.6cqw 1.6cqw 0.5cqw 0.5cqw; display: flex; flex-direction: column; align-items: center; gap: 0.2cqw; min-width: 0; padding: 2cqw 0.8cqw 0.6cqw; text-align: center; font-size: 1.4cqw; box-shadow: 0.4cqw 0.5cqw 0 var(--shade); }
-.box b { font: 800 2cqw / 1.2 var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.total { display: flex; align-items: center; justify-content: center; gap: 1.2cqw; max-width: 100%; }
+.box b { min-width: 0; font: 800 2cqw / 1.2 var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .box em { font: 800 4.6cqw / 1 var(--display); }
 .slot { position: absolute; inset: 0.9cqw 18% auto; height: 0.8cqw; border-radius: 0.5cqw; background: var(--ink); outline: 0.15cqw solid var(--leaf); }
 .token { position: absolute; top: 0.4cqw; width: 2.2cqw; aspect-ratio: 1; border-radius: 50%; background: var(--leaf); border: 0.3cqw solid var(--ink); animation: token 0.5s calc(var(--d) * var(--k) * 1s) cubic-bezier(0.5, 0, 0.9, 0.7) both; }
 .after { grid-column: 1 / 3; display: grid; grid-template-columns: 2fr 3fr; gap: 1.6cqw; }
+.leaf.note strong { font-weight: 800; }
+.caretaker { grid-column: 1 / 3; display: flex; align-items: center; gap: 1cqw; color: var(--leaf); font-size: 1.55cqw; line-height: 1.2; font-weight: 700; min-height: 2.4cqw; }
+.caretaker b { font: 800 1.5cqw / 1.2 var(--display); background: var(--leaf); color: var(--ink); padding: 0.1em 0.6em 0.15em; rotate: -2deg; }
 .leaf.note { font-size: 1.3cqw; line-height: 1.2; padding: 0.6cqw 1.2cqw; }
 .leaf.note b { display: block; font: 800 1.5cqw / 1.2 var(--display); }
 
@@ -211,8 +230,29 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .bunting .played { list-style: none; margin: 0.9cqw 0 0; padding: 0; display: grid; gap: 0.7cqw; font-size: 1.4cqw; line-height: 1.22; }
 .bunting .played b { display: block; }
 .crowd .bunting .played { gap: 0.45cqw; font-size: 1.25cqw; }
+/* The order of the speeches takes a line from the cards. */
+.speech .snug .card { font-size: 1.28cqw; line-height: 1.12; }
+.speech .snug .card.fact { padding-bottom: 1.4em; }
+.speech .strips:not(.tight) .card { font-size: 1.3cqw; line-height: 1.08; padding-block: 0.25em; }
+.speech .tight:not(.packed) .card { font-size: 1.18cqw; line-height: 1.04; }
+.speech .packed .card { font-size: 1.08cqw; line-height: 1; padding-block: 0.08em; }
+.speech .packed .card.complication { padding-block: 0.4em; }
+.speech .packed .cards { gap: 0.15cqw; }
 /* Eight players and a shared victory: two reasons and the whole table still fit. */
+.crowd .bunting:has(.why + .why) .rule { display: none; }
 .crowd .bunting:has(.why + .why) { gap: 0.6cqw; padding-top: 1.4cqw; }
 .crowd .bunting:has(.why + .why) h2 { font-size: 1.9cqw; }
 .crowd .bunting:has(.why + .why) .why { font-size: 1.3cqw; line-height: 1.2; }
 .crowd .bunting:has(.why + .why) :is(th, td) { padding-block: 0.1em; }
+
+/* The finale: once all curtains are open, the winner steps forward. The award hangs under the role. */
+.over .window { animation: crown 0.6s calc(var(--after) * var(--k) * 1s) cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.over .window { --to: 0.88; transform-origin: 50% 45%; }
+.over .window.won { --to: 1.06; z-index: 1; }
+@keyframes crown { from { transform: none } to { transform: scale(var(--to)) } }
+.medal { font: 700 1.25cqw / 1.15 var(--text); text-align: center; text-wrap: balance; }
+.bunting .award { font-size: 1.4cqw; }
+/* A name is a joke, a joke may wait: on the table the text needs the place more. */
+.column .card .kind span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.strips .card .kind b { display: none; }
+@media (prefers-reduced-motion: reduce) { .over .window { animation-duration: 0.01s; } }

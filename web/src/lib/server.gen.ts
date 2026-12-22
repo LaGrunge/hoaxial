@@ -28,6 +28,14 @@ export interface Seat {
   online: boolean;
 }
 /**
+ * Warmup is a joke vote in the lobby. It gives no points and hides nothing.
+ */
+export interface Warmup {
+  turn: number /* int */; // number of the case, the screens know the texts
+  votes: number /* int */[]; // by seat: 0 for, 1 against, -1 not yet
+  done: boolean;
+}
+/**
  * State is the full picture for one screen. Every change sends a new one, so a
  * screen that lost its connection needs nothing but the latest state.
  */
@@ -42,6 +50,7 @@ export interface State {
   player?: game.PlayerView; // for a phone
   marked?: number /* int */[]; // facts the speaker has marked so far
   trickMarked?: boolean;
+  warmup?: Warmup; // in the lobby only
   paused: boolean;
   still: boolean; // no animations on any screen
   timeLeft: number /* int64 */; // milliseconds

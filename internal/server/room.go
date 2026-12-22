@@ -52,7 +52,11 @@ type member struct {
 	left                time.Time // when the last one closed, or the time of joining
 	facts               []int
 	trick               bool
+	warm                *game.Side // vote in the warm-up of the lobby
 }
+
+// warmShow is how long the lobby reads the result of a warm-up vote.
+const warmShow = 8 * time.Second
 
 // Room is one company: a lobby and the match it plays.
 type Room struct {
@@ -72,6 +76,8 @@ type Room struct {
 	deadline time.Time
 	left     time.Duration // time left on a paused clock
 	paused   bool
+	warmTurn int  // which joke case the lobby votes on
+	warmDone bool // everybody has voted, the result is on the screen
 	watchers map[chan struct{}]bool
 	lastUsed time.Time // by a player; a television alone does not keep a room
 }
@@ -87,6 +93,13 @@ type Seat struct {
 	Online bool   `json:"online"`
 }
 
+// Warmup is a joke vote in the lobby. It gives no points and hides nothing.
+type Warmup struct {
+	Turn  int   `json:"turn"`  // number of the case, the screens know the texts
+	Votes []int `json:"votes"` // by seat: 0 for, 1 against, -1 not yet
+	Done  bool  `json:"done"`
+}
+
 // State is the full picture for one screen. Every change sends a new one, so a
 // screen that lost its connection needs nothing but the latest state.
 type State struct {
@@ -100,6 +113,7 @@ type State struct {
 	Player   *game.PlayerView `json:"player,omitempty"` // for a phone
 	Marked   []int            `json:"marked,omitempty"` // facts the speaker has marked so far
 	Trick    bool             `json:"trickMarked,omitempty"`
+	Warmup   *Warmup          `json:"warmup,omitempty"` // in the lobby only
 	Paused   bool             `json:"paused"`
 	Still    bool             `json:"still"`    // no animations on any screen
 	TimeLeft int64            `json:"timeLeft"` // milliseconds
@@ -205,12 +219,62 @@ func (r *Room) watch(token string) (changes chan struct{}, stop func(), ok bool)
 
 // changed wakes every screen. A screen that is behind gets one wake-up, not a queue.
 func (r *Room) changed() {
+	r.settleWarmup()
 	for ch := range r.watchers {
 		select {
 		case ch <- struct{}{}:
 		default:
 		}
 	}
+}
+
+// settleWarmup shows the result once everybody who is online has voted, and brings the
+// next case a little later.
+func (r *Room) settleWarmup() {
+	if r.game != nil || r.closed || r.warmDone {
+		return
+	}
+	votes := 0
+	for _, m := range r.members {
+		if m.warm != nil {
+			votes++
+		} else if m.online > 0 {
+			return
+		}
+	}
+	if votes < 2 {
+		return
+	}
+	r.warmDone = true
+	turn := r.warmTurn
+	time.AfterFunc(warmShow, func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.warmTurn == turn {
+			r.nextWarmup()
+			r.changed()
+		}
+	})
+}
+
+func (r *Room) nextWarmup() {
+	r.warmTurn++
+	r.warmDone = false
+	for _, m := range r.members {
+		m.warm = nil
+	}
+}
+
+func (r *Room) warmup() *Warmup {
+	w := &Warmup{Turn: r.warmTurn, Votes: []int{}, Done: r.warmDone}
+	for _, m := range r.members {
+		v := -1
+		if m.warm != nil {
+			v = int(*m.warm)
+		}
+		w.Votes = append(w.Votes, v)
+	}
+	return w
 }
 
 // State returns what the owner of the token may see; ok is false if there is no such seat.
@@ -223,6 +287,9 @@ func (r *Room) State(token string) (s State, ok bool) {
 	s = State{Type: "state", Code: r.code, Open: r.open, Host: r.host(), Seats: []Seat{}, Paused: r.paused, Still: r.still}
 	for _, m := range r.members {
 		s.Seats = append(s.Seats, Seat{m.name, m.avatar, m.online > 0})
+	}
+	if r.game == nil {
+		s.Warmup = r.warmup()
 	}
 	if r.paused {
 		s.TimeLeft = r.left.Milliseconds()
@@ -283,6 +350,15 @@ func (r *Room) apply(p int, m Move) error {
 			return errPhase
 		}
 		r.members = slices.Delete(r.members, p, p+1)
+		return nil
+	case "warmup":
+		if r.game != nil || r.warmDone {
+			return errPhase
+		}
+		if m.Side != game.Pro && m.Side != game.Con {
+			return errMove
+		}
+		r.members[p].warm = &m.Side
 		return nil
 	case "avatar":
 		if r.game != nil {
@@ -393,6 +469,7 @@ func (r *Room) manage(m Move) error {
 		}
 		r.stopClock()
 		r.game = nil
+		r.nextWarmup()
 	}
 	return nil
 }

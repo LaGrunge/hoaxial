@@ -223,6 +223,7 @@ export interface TableView {
   speaker?: number /* int */;
   result?: Result;
   cluesSpent: number /* int */; // after the previous verdict
+  goals: Score; // what each path takes, the same for everybody
   agreed: number /* int */; // verdicts that match the real ones
   compared: number /* int */; // out of so many
   final?: Final;

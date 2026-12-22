@@ -75,6 +75,13 @@ header .me b { overflow: hidden; text-overflow: ellipsis; }
 /* The guide: always on top, always says what to do now. */
 .guide { background: var(--ink); color: var(--leaf); padding: 0.8rem 1rem 1rem; margin: 0 -1rem; gap: 0.5rem; }
 .guide h2 { font-size: 1.6rem; color: var(--lit); overflow-wrap: anywhere; }
+.guide.mine { background: var(--lit); color: var(--ink); border-bottom: 5px solid var(--ink); }
+.guide.mine h2 { color: var(--ink); }
+.mine .steps li { border-color: color-mix(in oklch, var(--ink), transparent 70%); }
+.mine .steps .past { border-color: var(--ink); }
+.mine .steps [aria-current] { border-color: var(--ink); color: var(--ink); font-weight: 800; }
+.mine .duty.pro { background: var(--leaf); }
+.mine .duty.con { outline: 0; }
 .steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; margin: 0 0 0.2rem; padding: 0; font-size: 0.82rem; font-weight: 700; text-align: center; }
 .steps li { border-top: 5px solid color-mix(in oklch, var(--leaf), transparent 65%); padding-top: 0.2rem; }
 .steps .past { border-color: var(--leaf); }
@@ -107,10 +114,50 @@ header .me b { overflow: hidden; text-overflow: ellipsis; }
 .stakes .con { background: var(--sky); color: var(--leaf); }
 .hero { font-weight: 700; }
 .win { display: grid; gap: 0.6rem; }
+/* The home screen is the house: a roof, windows, notices by the door. */
+.roof { margin: -1rem -1rem 0; padding: 1rem; background: var(--sky); color: var(--leaf); }
+.roof h1 { font-size: 2.7rem; }
+.home .yard { margin-top: -1rem; padding-top: 0; }
+.home .yard .portrait:nth-child(n + 5) { display: none; }
+.home .yard .portrait { --cloth: oklch(0.58 0.12 calc(20 + var(--seat) * 135)); border-bottom-width: 9px; }
+.home .yard i { transform: scaleX(0.34); background: repeating-linear-gradient(90deg, var(--cloth) 0 9px, color-mix(in oklch, var(--cloth), black 16%) 9px 11px); }
+.notices { display: grid; gap: 1rem; }
+.notices .leaf { padding: 1rem; }
+.notices .newroom { background: var(--lit); }
 @media (min-width: 900px) {
-  .home > section, .home > form { order: 2; }
-  .home > .newroom { order: 1; }
+  .home { max-width: none; min-height: 100vh; padding: 0; gap: 0; grid-template: auto 1fr / 1fr 1.25fr; }
+  .roof { grid-column: 1 / 3; margin: 0; padding: 1.6rem 3rem 1.8rem; border-bottom: 9px solid var(--ink); display: flex; align-items: baseline; gap: 2.4rem; }
+  .roof h1 { font-size: clamp(3rem, 5vw, 5.6rem); }
+  .roof p { font-size: clamp(1.1rem, 1.5vw, 1.6rem); }
+  .home .yard { margin: 0; padding: 2.4rem 1.5rem 2.4rem 3rem; background: none; grid-template-columns: repeat(2, 1fr); gap: 1.8rem 2rem; align-content: center; }
+  .home .yard .portrait { display: block; aspect-ratio: 1.35; border-width: 7px; border-bottom-width: 15px; box-shadow: 0 6px 0 var(--shade); }
+  .home .yard .portrait:nth-child(n) svg { height: 106%; }
+  .notices { margin: 2.4rem 3rem 2.4rem 1.5rem; padding: 1.8rem; gap: 1.6rem; grid-template: auto 1fr / 1.1fr 1fr; align-self: center; background: var(--wood); border: 12px solid var(--wood-dark); font-size: clamp(1.05rem, 1.25vw, 1.6rem); }
+  .notices h2 { font-size: 1.4em; }
+  .notices .newroom { gap: 1.1em; }
+  .notices .leaf { position: relative; padding: 1.7rem 1.4rem 1.4rem; align-content: start; }
+  .notices .leaf::before { content: ""; position: absolute; left: 50%; top: -10px; width: 24px; aspect-ratio: 1; margin-left: -12px; border-radius: 50%; background: var(--sky); border: 3px solid var(--ink); }
+  .notices .newroom { grid-area: 1 / 1 / 3 / 2; rotate: -0.6deg; }
+  .notices form { rotate: 0.7deg; }
+  .notices .rooms { rotate: -0.4deg; }
 }
+@media (min-width: 900px) and (min-aspect-ratio: 3/2) {
+  .home .yard .portrait:nth-child(n) { display: block; }
+  .home .yard { grid-template-columns: repeat(3, 1fr); }
+  .home .yard .portrait { aspect-ratio: 1; }
+}
+.warm { display: grid; gap: 0.7rem; }
+.warm .split button { flex: 1; width: auto; }
+.warm [aria-pressed="true"] { outline: 4px solid var(--ink); outline-offset: 3px; }
+.warm .result { font: 800 1.2rem/1.2 var(--display); }
+.suspect { display: grid; gap: 0.7rem; }
+.suspect .strip { grid-template-columns: 64px 1fr; }
+.suspect .curtained:not(.open) i { transform: scaleX(0.55); }
+.avatars.roles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.avatars.roles b { display: block; font-size: 0.78rem; hyphens: auto; }
+.avatars.roles label > span:last-child { align-content: start; padding: 0.3rem 0.15rem; overflow-wrap: anywhere; }
+.award { background: var(--lit); padding: 0.6rem 0.8rem; rotate: -0.6deg; }
+.award b { display: block; font: 800 1.4rem/1.15 var(--display); }
 .avatars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
 .avatars label { gap: 0; position: relative; text-align: center; font-size: 0.78rem; line-height: 1.15; cursor: pointer; }
 .avatars input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -144,6 +191,7 @@ header .me b { overflow: hidden; text-overflow: ellipsis; }
 .card p { margin: 0; }
 .kind { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15em 0.4em; font: 800 0.92em/1.2 var(--display); margin-bottom: 0.25em; }
 .kind svg { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.kind > span { font-family: var(--text); font-weight: 700; font-size: 0.85em; opacity: 0.8; }
 .kind em { font: 700 0.85em var(--text); border: 0.12em solid; border-radius: 1em; padding: 0 0.5em; margin-left: auto; }
 .card.fact { padding-bottom: 1.7em; }
 .card.fact::after { content: ""; position: absolute; inset: auto 0 0; height: 1.1em; border-top: 0.1em dashed var(--ink); background: repeating-linear-gradient(90deg, transparent 0 1.15em, var(--ink) 1.15em 1.25em); }

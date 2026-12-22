@@ -7,8 +7,8 @@
   import { pace } from "./lib/motion.svelte";
   import { applyChoice, open, play, nextTrack, setMood, setTurn, sound, toggle, tracks } from "./lib/sound.svelte";
 
-  type Props = { room: Room; truth?: number; curtains: number[]; fresh: boolean }; // curtains: when each one opens, seconds
-  let { room, truth, curtains, fresh }: Props = $props();
+  type Props = { room: Room; truth?: number; nudge: boolean; curtains: number[]; fresh: boolean }; // curtains: when each one opens, seconds
+  let { room, truth, nudge, curtains, fresh }: Props = $props();
 
   onMount(open);
   // Delays go with the pace of the pictures. Without animations everything comes at once,
@@ -34,6 +34,16 @@
   });
 
   // Every watcher skips what was already there when the screen opened.
+  // The last one is called by the doorbell.
+  $effect(() => {
+    if (nudge) play((b, at) => b.doorbell(at));
+  });
+  let oldWarm: boolean | undefined;
+  $effect(() => {
+    const done = room.state?.warmup?.done;
+    if (done && oldWarm === false) play((b, at) => b.stamp(at));
+    oldWarm = done;
+  });
   let oldPeople: number | undefined, oldWaiting: number | undefined, oldScene: string | undefined, oldTruth: number | undefined, oldLeft = -1;
   $effect(() => {
     if (!room.state) return;

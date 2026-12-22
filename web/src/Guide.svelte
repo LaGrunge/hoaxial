@@ -7,6 +7,8 @@
   let { me }: { me: PlayerView } = $props();
   const table = $derived(me.table);
   const side = $derived(table.debaters.indexOf(me.you));
+  // Your move looks different from waiting: people miss a quiet change of the heading.
+  const mine = $derived((table.pending ?? []).includes(me.you));
   const steps = ["cards", "speech", "vote", "clues"] as const;
   const now = $derived(steps.indexOf(table.phase as (typeof steps)[number]));
   const names = (who: number[]) => who.map((p) => table.players[p]).join(", ");
@@ -19,7 +21,7 @@
         if (table.step >= 2) return [t("g_reply"), t("g_replyHow")];
         return [t("g_speak"), t("g_speakHow", x(side === 0 ? table.thesis.text : table.thesis.against))];
       }
-      if (side < 0) return [t("g_listen", speaker), t("g_listenHow")];
+      if (side < 0) return [t(table.step < 2 ? "g_listen" : "g_listenReply", speaker), t("g_listenHow")];
       if (table.step === 0) return [t("g_soon"), t("g_soonHow", speaker)];
       return side === 0 ? [t("g_soonReply"), t("g_soonReplyHow", speaker)] : [t("g_spoke"), t("g_spokeHow", speaker)];
     }
@@ -40,7 +42,7 @@
   });
 </script>
 
-<section class="guide" aria-live="polite">
+<section class={["guide", mine && "mine"]} aria-live="polite">
   {#if now >= 0}
     <ol class="steps">
       {#each steps as step, i (step)}<li class={{ past: i < now }} aria-current={i === now ? "step" : undefined}>{t(`step_${step}`)}</li>{/each}

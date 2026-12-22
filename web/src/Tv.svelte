@@ -13,6 +13,7 @@
   import { t, x, type Key } from "./lib/i18n.svelte";
   import { mode, pace, skipScenes } from "./lib/motion.svelte";
   import { Room, seen } from "./lib/net.svelte";
+  import { award, onLate, onWarmup, warmupOf } from "./lib/voice";
 
   let { code, go }: { code: string; go: (to: string) => void } = $props();
   // svelte-ignore state_referenced_locally
@@ -37,8 +38,18 @@
     return waits && p.length <= 2 && p.length < seats.length ? p.map((i) => seats[i].name).join(", ") : "";
   });
 
+  // The caretaker teases the last one, but not at once.
+  let slow = $state(false);
+  $effect(() => {
+    slow = false;
+    if (!late) return;
+    const timer = setTimeout(() => (slow = true), 20_000);
+    return () => clearTimeout(timer);
+  });
+  const call = $derived(t("waitingFor", late) + (slow && table && table.pending.length === 1 ? `. ${onLate(table)}` : ""));
+
   const now = $derived(
-    !table ? "" : late ? t("waitingFor", late) : t((phase === "speech" ? `tv_speech${table.step}` : `tv_${phase}`) as Key, table.players[speaker ?? 0]),
+    !table ? "" : late ? call : t((phase === "speech" ? `tv_speech${table.step}` : `tv_${phase}`) as Key, table.players[speaker ?? 0]),
   );
 
   $effect(() => {
@@ -79,7 +90,10 @@
   const director = new Director(() => !s ? undefined : { seats, windows, table, paused: s.paused, truth: !!modifier, reveal: allOpen, fresh });
   const life = director.life;
   const tour = $derived(fresh ? 0 : (allOpen + 1) * pace());
-  const side = (i: number) => (table && !wide && table.debaters.includes(i) ? sides[table.debaters.indexOf(i)] : undefined);
+  // The lobby votes on a joke case, the windows show who is for and who is against.
+  const warm = $derived(s?.warmup);
+  const warming = $derived(!!warm && seats.length > 1);
+  const side = (i: number) => (warming && warm!.votes[i] >= 0 ? sides[warm!.votes[i]] : table && !wide && table.debaters.includes(i) ? sides[table.debaters.indexOf(i)] : undefined);
   const cardsOf = (k: number) => (table?.cards ?? []).filter((c) => c.side === k);
 </script>
 
@@ -94,15 +108,16 @@
     closed={phase === "guess"}
     won={table?.final?.winners.includes(i)}
     delay={opensAt(i)}
+    after={allOpen + 0.9}
     act={life.acts[w]}
     look={director.look(w, table)}
     greeting={director.greetings[w] === undefined ? undefined : t(`hello${director.greetings[w]}` as Key)}
   >
     {#if seats[i]}
       <span class="name">{big ? t("speaks", seats[i].name) : seats[i].name}</span>
-      {#if table?.final}<b class="tag pop" style:--d={opensAt(i) + 0.45}>{x(table.final.roles[i].name)}</b>
+      {#if table?.final}<b class="tag pop" style:--d={opensAt(i) + 0.45}>{x(table.final.roles[i].name)}</b><i class="medal fade" style:--d={allOpen + 1.2}>{award(table, i).name}</i>
       {:else if !seats[i].online}<b class="tag off">{t("offline")}</b>
-      {:else if table && waits && !(table.pending ?? []).includes(i)}<b class="tag pop">{t("ready")}</b>{/if}
+      {:else if table && waits && !(table.pending ?? []).includes(i)}<b class="tag pop">{t(phase === "guess" ? "guessed" : "ready")}</b>{/if}
     {:else}<span class="vacant">{t("free")}</span>{/if}
   </Window>
 {/snippet}
@@ -117,7 +132,7 @@
       <p>{#key phase}<span class="rise">{#if table}{t(`phase_${table.phase}` as Key)}<small>{t("round", table.round + 1, table.rounds)}<br />{t("house")} {code}</small>{:else}{t("title")}{/if}</span>{/key}</p>
       {#if table && !wide}{#key now}<p class="now rise">{now}</p>{/key}
       {:else if !table}<p class="house">{t("house")} <b>{code}</b></p>{/if}
-      <div class="tools"><Sound {room} truth={modifier?.id} {fresh} curtains={order.map(opensAt)} />{#if table && phase !== "over"}<Clock {room} />{/if}</div>
+      <div class="tools"><Sound {room} nudge={slow} truth={modifier?.id} {fresh} curtains={order.map(opensAt)} />{#if table && phase !== "over"}<Clock {room} />{/if}</div>
     </div>
 
     {#if speaker !== undefined}
@@ -143,7 +158,7 @@
         {#if phase === "over"}<p>{t("tv_over")}</p><Finale table={table!} {tour} />
         {:else}
           <h2>{t("whatIf")}</h2>
-          <p>{late ? t("waitingFor", late) : t("tv_guess")}</p>
+          <p>{late ? call : t("tv_guess")}</p>
           <p>{t("cluesSpent", table!.cluesSpent)}</p>
         {/if}
       </div>{/key}
@@ -152,10 +167,20 @@
         {#if !table}
           <div class="leaf code"><span>{t("scan", location.host)}</span><b>{code.slice(0, 3)} {code.slice(3)}</b><span>{seats.length < 3 ? t("waitingPlayers") : t("waitHost", seats[s.host].name)}</span></div>
           <div class="leaf qr" role="img" aria-label="QR">{@html qr}</div>
-          <div class="leaf howto">
-            <h3>{t("noRules")}</h3>
-            <ol><li>{t("h1")}</li><li>{t("h2")}</li><li>{t("h3")}</li><li>{t("h4")}</li></ol>
-          </div>
+          {#if warming}
+            {const w = $derived(warmupOf(code, warm!.turn))}
+            {#key warm!.turn}<div class="leaf warm slap">
+              <h3>{t("warmup")}</h3>
+              <p class="question">{w.text}</p>
+              {#if warm!.done}<p class="result pop">{onWarmup(w, warm!.votes)}</p>
+              {:else}<p>{t("warmupHow", warm!.votes.filter((v) => v >= 0).length, seats.length)}</p>{/if}
+            </div>{/key}
+          {:else}
+            <div class="leaf howto">
+              <h3>{t("noRules")}</h3>
+              <ol><li>{t("h1")}</li><li>{t("h2")}</li><li>{t("h3")}</li><li>{t("h4")}</li></ol>
+            </div>
+          {/if}
         {:else if phase === "cards"}
           {#key table.round}
             <div class="leaf case slap" style:--d={0.1}>
@@ -185,6 +210,13 @@
               </div>
             </section>
           {/each}
+          {#if phase === "speech"}
+            <ol class="order">
+              {#each [0, 1, 1, 0] as k, n (n)}
+                <li class={[sides[k], n < table.step && "past"]} aria-current={n === table.step ? "step" : undefined}><b>{table.players[table.debaters[k]]}</b> {t(n < 2 ? "turnSpeech" : "turnReply")}</li>
+              {/each}
+            </ol>
+          {/if}
         {/if}
       </div>
     {/if}

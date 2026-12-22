@@ -626,3 +626,30 @@ func TestStillRoomTellsEveryScreen(t *testing.T) {
 		}
 	}
 }
+
+func TestLobbyWarmsUp(t *testing.T) {
+	_, url := start(t, Config{})
+	code, tokens := newCompany(t, url, 3)
+	tv := dial(t, url, code, "")
+	var phones []*screen
+	for _, token := range tokens {
+		phones = append(phones, dial(t, url, code, token))
+	}
+	tv.until("everybody is here", func(m message) bool {
+		return len(m.Seats) == 3 && !slices.ContainsFunc(m.Seats, func(s Seat) bool { return !s.Online })
+	})
+	phones[0].send(Move{Type: "warmup", Side: game.Con})
+	phones[1].send(Move{Type: "warmup", Side: game.Pro})
+	m := tv.until("two votes", func(m message) bool { return slices.Equal(m.Warmup.Votes, []int{1, 0, -1}) })
+	if m.Warmup.Done {
+		t.Error("the result is shown before the last vote")
+	}
+	phones[1].send(Move{Type: "warmup", Side: game.Con}) // may think again
+	phones[2].send(Move{Type: "warmup", Side: 7})
+	phones[2].send(Move{Type: "warmup", Side: game.Con})
+	tv.until("the result", func(m message) bool { return m.Warmup.Done && slices.Equal(m.Warmup.Votes, []int{1, 1, 1}) })
+	phones[0].send(Move{Type: "start"})
+	if m := tv.until("the match", func(m message) bool { return m.Table != nil }); m.Warmup != nil {
+		t.Error("the warm-up goes on in the match")
+	}
+}

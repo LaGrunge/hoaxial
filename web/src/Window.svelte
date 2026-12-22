@@ -17,12 +17,13 @@
     closed?: boolean;
     won?: boolean;
     delay?: number; // when the curtain opens, in seconds
+    after?: number; // when all of them are open
     act?: Act;
     look?: Look;
     greeting?: string;
     children?: Snippet; // name plate
   };
-  let { who, role, seat = 0, flag, flagText, calm = false, closed = false, won = false, delay = 0, act, look, greeting, children }: Props = $props();
+  let { who, role, seat = 0, flag, flagText, calm = false, closed = false, won = false, delay = 0, after = 0, act, look, greeting, children }: Props = $props();
 
   // The one who leaves stays in the picture until the curtain hides them.
   let last: string | undefined;
@@ -39,10 +40,11 @@
 </script>
 
 <div
-  class={["window", !shown && !role && "dark", calm && "calm", role && who && "reveal", closed && "closed", ghost && "leaving"]}
+  class={["window", !shown && !role && "dark", calm && "calm", role && who && "reveal", closed && "closed", won && "won", ghost && "leaving"]}
   data-act={act}
   style:--seat={seat}
   style:--d={delay}
+  style:--after={after}
   style:--t={`${length(act)}ms`}
   style:--lx={look?.[0] ?? 0}
   style:--ly={look?.[1] ?? 0}
