@@ -705,3 +705,11 @@ func TestTricksDoNotRepeatForAPlayer(t *testing.T) {
 		}
 	}
 }
+
+func TestIdeologueNeedsMoreAtFive(t *testing.T) {
+	for players, want := range map[int]Score{3: {7, 2, 3}, 4: {7, 2, 3}, 5: {4, 3, 4}, 6: {4, 2, 4}, 8: {4, 2, 4}} {
+		if got := Thresholds(players); got != want {
+			t.Errorf("%d players: %v, want %v", players, got, want)
+		}
+	}
+}

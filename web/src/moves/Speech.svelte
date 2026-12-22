@@ -26,11 +26,10 @@
   const toggle = (id: number) => mark(marked.includes(id) ? marked.filter((m) => m !== id) : [...marked, id], trickMarked);
 </script>
 
-{#each me.returned ?? [] as c (c.text)}<p class="muted">{t("returned", x(c.text))}</p>{/each}
 {#if side < 0}
   <div class="portrait speaker">{@html avatar(room.state!.seats[table.speaker!].avatar)}</div>
 {/if}
-<Thesis thesis={table.thesis} />
+<Thesis thesis={table.thesis} cards={table.cards ?? []} />
 {#if side < 0}
   <details>
     <summary>{t("trickList")}</summary>

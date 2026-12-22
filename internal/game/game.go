@@ -64,6 +64,9 @@ func Thresholds(players int) Score {
 	if circles(players) == 2 {
 		return Score{7, 2, 3}
 	}
+	if players == 5 {
+		return Score{4, 3, 4}
+	}
 	return Score{4, 2, 4}
 }
 

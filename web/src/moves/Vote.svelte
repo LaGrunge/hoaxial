@@ -16,7 +16,8 @@
   let trick = $state("");
   let setup = $state(-1);
   let broken = $state<number[]>([]);
-  const ready = $derived(!judge || (verdict >= 0 && speech >= 0));
+  const half = $derived(callSide >= 0 && !trick); // a debater is picked, the fallacy is not
+  const ready = $derived((!judge || (verdict >= 0 && speech >= 0)) && !half);
 
   function send() {
     const ballot: Ballot = { verdict: Math.max(0, verdict), speech: Math.max(0, speech) };
@@ -41,7 +42,7 @@
 {/snippet}
 
 {#if judge}
-  <Thesis thesis={table.thesis} brief />
+  <Thesis thesis={table.thesis} cards={table.cards ?? []} brief />
   {@render tokens(t("verdictQ"), t(table.players.length > 3 ? "secretVote" : "openVerdict"), [x(table.thesis.text), x(table.thesis.against)], "verdict", verdict, (n) => (verdict = n))}
   {@render tokens(t("speechQ"), t("openVote"), [0, 1].map((k) => `${t(sides[k])}: ${table.players[table.debaters[k]]}`), "speech", speech, (n) => (speech = n))}
 {/if}
@@ -96,6 +97,6 @@
 {/if}
 
 <div class="dock">
-  {#if !ready}<p>{t("chooseBoth")}</p>{/if}
+  {#if !ready}<p role="status">{t(half ? "chooseTrick" : "chooseBoth")}</p>{/if}
   <button class="main" disabled={!ready} onclick={send}>{t(judge ? "vote" : "done")}</button>
 </div>

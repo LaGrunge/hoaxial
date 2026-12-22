@@ -225,7 +225,8 @@ table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
 th, td { padding: 0.4rem 0.3rem; border-bottom: 2px solid var(--ink); text-align: left; overflow-wrap: anywhere; }
 tbody th { overflow-wrap: anywhere; }
 .narrow table { table-layout: fixed; }
-.narrow thead td { width: 31%; }
+.narrow thead td { width: 36%; }
+.narrow tbody th small { font-size: 0.7rem; letter-spacing: -0.01em; }
 .narrow thead th { font-size: 0.7rem; padding-inline: 0.1rem; }
 thead th { white-space: nowrap; font-family: var(--display); font-weight: 800; }
 td { font-size: 1.1em; }
