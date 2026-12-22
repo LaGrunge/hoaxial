@@ -21,7 +21,7 @@
   const people = $derived(room.state?.seats.length ?? 0);
   const waiting = $derived(phase === "speech" ? -1 : (table?.pending?.length ?? -1));
   const scene = $derived(table ? `${table.round} ${phase} ${table.speaker ?? ""} ${table.step}` : "lobby");
-  const left = $derived(!table || room.state?.paused || phase === "over" ? -1 : Math.max(0, Math.ceil((room.deadline - clock.now) / 1000)));
+  const left = $derived(!table || room.state?.paused || room.state?.untimed || phase === "over" ? -1 : Math.max(0, Math.ceil((room.deadline - clock.now) / 1000)));
 
   $effect(() => {
     const quiet = phase === "speech" || room.state?.paused || room.status !== "online";

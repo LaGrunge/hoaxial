@@ -42,14 +42,14 @@
   let slow = $state(false);
   $effect(() => {
     slow = false;
-    if (!late) return;
+    if (!late || phase === "cards") return; // debaters prepare, nobody hurries them
     const timer = setTimeout(() => (slow = true), 20_000);
     return () => clearTimeout(timer);
   });
   const call = $derived(t("waitingFor", late) + (slow && table && table.pending.length === 1 ? `. ${onLate(table)}` : ""));
 
   const now = $derived(
-    !table ? "" : late ? call : t((phase === "speech" ? `tv_speech${table.step}` : `tv_${phase}`) as Key, table.players[speaker ?? 0]),
+    !table ? "" : late ? call : phase === "clues" && !table.cluesLeft ? t("tv_noClues") : t((phase === "speech" ? `tv_speech${table.step}` : `tv_${phase}`) as Key, table.players[speaker ?? 0]),
   );
 
   $effect(() => {
@@ -132,7 +132,7 @@
       <p>{#key phase}<span class="rise">{#if table}{t(`phase_${table.phase}` as Key)}<small>{t("round", table.round + 1, table.rounds)}<br />{t("house")} {code}</small>{:else}{t("title")}{/if}</span>{/key}</p>
       {#if table && !wide}{#key now}<p class="now rise">{now}</p>{/key}
       {:else if !table}<p class="house">{t("house")} <b>{code}</b></p>{/if}
-      <div class="tools"><Sound {room} nudge={slow} truth={modifier?.id} {fresh} curtains={order.map(opensAt)} />{#if table && phase !== "over"}<Clock {room} />{/if}</div>
+      <div class="tools"><Sound {room} nudge={slow} truth={modifier?.id} {fresh} curtains={order.map(opensAt)} />{#if table && phase !== "over" && (s.paused || !s.untimed)}<Clock {room} />{/if}</div>
     </div>
 
     {#if speaker !== undefined}

@@ -518,11 +518,14 @@ func phase(r *Room) game.Phase {
 
 func TestClockFinishesAnAbandonedMatch(t *testing.T) {
 	ms := time.Millisecond
-	r, tokens := room(t, 6, Timings{ms, ms})
+	r, tokens := room(t, 6, Timings{ms, ms, ms, ms})
 	if err := r.Do(tokens[0], Move{Type: "start"}); err != nil {
 		t.Fatal(err)
 	}
 	for end := time.Now().Add(10 * time.Second); phase(r) != game.PhaseOver; time.Sleep(5 * ms) {
+		if phase(r) == game.PhaseCards { // no clock here, the host goes on
+			_ = r.Do(tokens[0], Move{Type: "skip"})
+		}
 		if time.Now().After(end) {
 			t.Fatalf("stuck in %s", phase(r))
 		}
@@ -531,24 +534,48 @@ func TestClockFinishesAnAbandonedMatch(t *testing.T) {
 
 func TestPauseStopsTheClock(t *testing.T) {
 	short := 60 * time.Millisecond
-	r, tokens := room(t, 3, Timings{Move: short})
+	r, tokens := room(t, 3, Timings{Move: short, Speech: short, Reply: short})
 	do := func(m Move) error { return r.Do(tokens[0], m) }
-	if err := errors.Join(do(Move{Type: "start"}), do(Move{Type: "pause", On: true})); err != nil {
+	if err := errors.Join(do(Move{Type: "start"}), do(Move{Type: "skip"}), do(Move{Type: "pause", On: true})); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(3 * short)
-	if s, _ := r.State(""); s.Table.Phase != game.PhaseCards || !s.Paused || s.TimeLeft <= 0 {
+	if s, _ := r.State(""); s.Table.Phase != game.PhaseSpeech || s.Table.Step != 0 || !s.Paused || s.TimeLeft <= 0 {
 		t.Fatalf("%+v", s)
 	}
-	if err := do(Move{Type: "pass"}); !errors.Is(err, errPhase) {
+	if err := do(Move{Type: "end"}); !errors.Is(err, errPhase) {
 		t.Fatalf("a move on pause: %v", err)
 	}
 	if err := do(Move{Type: "pause"}); err != nil {
 		t.Fatal(err)
 	}
-	for end := time.Now().Add(5 * time.Second); phase(r) == game.PhaseCards; time.Sleep(5 * time.Millisecond) {
+	for end := time.Now().Add(5 * time.Second); phase(r) == game.PhaseSpeech; time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatal("the clock did not go on")
+		}
+	}
+}
+
+func TestCardsAreNotHurried(t *testing.T) {
+	short := 20 * time.Millisecond
+	r, tokens := room(t, 3, Timings{Move: short, Speech: time.Hour, Reply: time.Minute})
+	do := func(m Move) error { return r.Do(tokens[0], m) }
+	// A pause must not start a clock either.
+	if err := errors.Join(do(Move{Type: "start"}), do(Move{Type: "pause", On: true}), do(Move{Type: "pause"})); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(5 * short)
+	if s, _ := r.State(""); s.Table.Phase != game.PhaseCards || !s.Untimed {
+		t.Fatalf("%+v", s)
+	}
+	for step := range 5 {
+		if err := do(Move{Type: "skip"}); err != nil {
+			t.Fatal(err)
+		}
+		s, _ := r.State("")
+		want := []time.Duration{time.Hour, time.Hour, time.Minute, time.Minute, short}[step].Milliseconds()
+		if s.Untimed || s.TimeLeft > want || step < 4 && s.TimeLeft < want*9/10 {
+			t.Errorf("step %d: %d ms left, want %d", step, s.TimeLeft, want)
 		}
 	}
 }

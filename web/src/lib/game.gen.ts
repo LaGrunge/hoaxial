@@ -224,9 +224,20 @@ export interface TableView {
   result?: Result;
   cluesSpent: number /* int */; // after the previous verdict
   goals: Score; // what each path takes, the same for everybody
+  cluesLeft: boolean; // somebody could spend a clue after this verdict
+  history: Past[]; // verdicts so far, everybody has seen them
   agreed: number /* int */; // verdicts that match the real ones
   compared: number /* int */; // out of so many
   final?: Final;
+}
+/**
+ * Past is a finished round as the table remembers it.
+ */
+export interface Past {
+  resolved: string;
+  debaters: number /* int */[];
+  winner: Side;
+  raised: string[];
 }
 /**
  * TableCard is a card everybody can see. ID is what moves refer to.

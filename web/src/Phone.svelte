@@ -59,6 +59,13 @@
     return f?.round === round ? f : undefined;
   });
 
+  // How my speech went: everybody sees it on the television, here it is about me.
+  const mySide = $derived(me && table ? table.debaters.indexOf(me.you) : -1);
+  const speech = $derived.by(() => {
+    const r = table?.phase === "clues" ? table.result : undefined;
+    return r && mySide >= 0 ? [r.speech[mySide], r.speech[0] + r.speech[1]] : undefined;
+  });
+
   // The table waits for me: buzz where the phone can.
   const myMove = $derived(pending && stage);
   $effect(() => {
@@ -102,7 +109,8 @@
 
 {#snippet finding(f: Finding)}
   {#if f.card}{quote(x(f.card.text))} {t("playedBy", table!.players[f.author!])}
-  {:else}{table!.players[f.voter!]}. {t("votedAs", (f.votes ?? []).map((v) => `${x(v.values[0])} ${v.tokens[0]}:${v.tokens[1]} ${x(v.values[1])}`).join("; "))}{/if}
+  {:else}{t("votedAs", table!.players[f.voter!])}
+    {#each f.votes ?? [] as v (v.round)}{const top = $derived(v.tokens[0] > v.tokens[1] ? 0 : 1)}<br />{t("votedRound", v.round + 1, v.tokens[top], x(v.values[top]), x(v.values[1 - top]))}{/each}{/if}
 {/snippet}
 
 <Status {room} {go} />
@@ -164,7 +172,7 @@
     {:else}
       <header>
         <p class="me"><span class="portrait">{@html avatar(s.seats[me.you].avatar)}</span><b>{me.table.players[me.you]}</b><small>{t("round", table.round + 1, table.rounds)}</small></p>
-        {#if table.phase !== "over"}<Clock {room} />{/if}
+        {#if table.phase !== "over" && (s.paused || !s.untimed)}<Clock {room} />{/if}
       </header>
 
       {#if table.phase === "over"}
@@ -176,6 +184,7 @@
           <p class="banner">{t("paused")}</p>
         {:else}
           <Guide {me} />
+          {#if speech}<p class="fresh"><strong>{t("mySpeech", ...speech)}</strong> {t(mySide >= 0 && table.result!.tricks[mySide].name ? (table.result!.tricks[mySide].success ? "myTrickWorked" : "myTrickCaught") : "myTrickNone")}</p>{/if}
           {#if fresh}<p class="fresh"><strong>{t("yourClue")}</strong> {@render finding(fresh)}</p>{/if}
           <section class="role">
             <button class={["curtained", "strip", roleShown && "open"]} aria-expanded={roleShown} onclick={() => (roleShown = !roleShown)}>
@@ -218,6 +227,16 @@
                 <li>
                   {t("round", f.round + 1, table.rounds)}: {@render finding(f)}
                 </li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+        {#if table.history?.length}
+          <details open={table.phase === "guess"}>
+            <summary>{t("history")}</summary>
+            <ul>
+              {#each table.history as h, i (i)}
+                <li><b>{t("round", i + 1, table.rounds)}. {x(h.resolved)}.</b> {t("historyLine", table.players[h.debaters[h.winner]], table.players[h.debaters[1 - h.winner]], h.raised.map(x).join(", "))}</li>
               {/each}
             </ul>
           </details>

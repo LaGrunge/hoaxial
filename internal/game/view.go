@@ -18,9 +18,19 @@ type TableView struct {
 	Result     *Result     `json:"result,omitempty"`
 	CluesSpent int         `json:"cluesSpent"` // after the previous verdict
 	Goals      Score       `json:"goals"`      // what each path takes, the same for everybody
+	CluesLeft  bool        `json:"cluesLeft"`  // somebody could spend a clue after this verdict
+	History    []Past      `json:"history"`    // verdicts so far, everybody has seen them
 	Agreed     int         `json:"agreed"`     // verdicts that match the real ones
 	Compared   int         `json:"compared"`   // out of so many
 	Final      *Final      `json:"final,omitempty"`
+}
+
+// Past is a finished round as the table remembers it.
+type Past struct {
+	Resolved string   `json:"resolved"`
+	Debaters [2]int   `json:"debaters"`
+	Winner   Side     `json:"winner"`
+	Raised   []string `json:"raised"`
 }
 
 // TableCard is a card everybody can see. ID is what moves refer to.
@@ -57,6 +67,8 @@ func (g *Game) Table() TableView {
 		Result:     g.result,
 		CluesSpent: g.cluesSpent,
 		Goals:      Thresholds(len(g.names)),
+		CluesLeft:  g.phase.name == PhaseClues && g.cluesSpent+sum(g.clues) > 0,
+		History:    slices.Clone(g.history),
 		Agreed:     g.agreed,
 		Compared:   g.compared,
 	}
@@ -87,6 +99,14 @@ func (g *Game) Table() TableView {
 		}
 	}
 	return v
+}
+
+func sum(list []int) int {
+	n := 0
+	for _, x := range list {
+		n += x
+	}
+	return n
 }
 
 // PlayerView is what one phone gets on top of the table.

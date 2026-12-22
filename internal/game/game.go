@@ -62,7 +62,7 @@ type Score struct {
 // Thresholds returns the score each path has to beat.
 func Thresholds(players int) Score {
 	if circles(players) == 2 {
-		return Score{7, 2, 4}
+		return Score{7, 2, 3}
 	}
 	return Score{4, 2, 4}
 }
@@ -164,6 +164,7 @@ type Game struct {
 	scores   []Score
 	gains    [][]Gain // why the scores are what they are, by player
 	stories  []Story
+	history  []Past
 	tallies  []tally
 	clues    []int
 	findings [][]Finding

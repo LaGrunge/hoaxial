@@ -41,14 +41,12 @@
 {/snippet}
 
 {#if judge}
-  <Thesis thesis={table.thesis} />
+  <Thesis thesis={table.thesis} brief />
   {@render tokens(t("verdictQ"), t("secretVote"), [x(table.thesis.text), x(table.thesis.against)], "verdict", verdict, (n) => (verdict = n))}
   {@render tokens(t("speechQ"), t("openVote"), [0, 1].map((k) => `${t(sides[k])}: ${table.players[table.debaters[k]]}`), "speech", speech, (n) => (speech = n))}
 {/if}
 
-{#if judge}<h2 class="extra">{t("optional")}</h2>{/if}
-<fieldset>
-  <legend>{t("callQ")}</legend>
+{#snippet call()}
   <p class="muted">{t("callHint")}</p>
   <div class="split">
     <label class="chip"><input type="radio" name="call" checked={callSide < 0} onchange={() => (callSide = -1)} />{t("noCall")}</label>
@@ -66,25 +64,35 @@
       </label>
     {/each}
   {/if}
-</fieldset>
+{/snippet}
 
 {#if judge}
-  <fieldset>
-    <legend>{t("setupQ")}</legend>
-    <p class="muted">{t("setupHint")}</p>
-    <div class="split">
-      <label class="chip"><input type="radio" name="setup" checked={setup < 0} onchange={() => (setup = -1)} />{t("nobody")}</label>
-      {#each sides as side, s (side)}
-        <label class="chip"><input type="radio" name="setup" checked={setup === s} onchange={() => (setup = s)} />{table.players[table.debaters[s]]}</label>
-      {/each}
-    </div>
-  </fieldset>
   {#each (table.cards ?? []).filter((c) => c.kind === "complication") as c (c.id)}
     <label class="check leaf">
       <input type="checkbox" value={c.side} bind:group={broken} />
       <span><small>{table.players[table.debaters[c.side]]}. {t("brokenQ")}</small>{x(c.text)}</span>
     </label>
   {/each}
+  <h2 class="extra">{t("optional")}</h2>
+  <details>
+    <summary>{t("callQ")} <small>{callSide >= 0 && trick ? `${table.players[table.debaters[callSide]]}: ${x(trick)}` : t("callPrize")}</small></summary>
+    <fieldset><legend class="hidden">{t("callQ")}</legend>{@render call()}</fieldset>
+  </details>
+  <details>
+    <summary>{t("setupQ")} <small>{setup >= 0 ? table.players[table.debaters[setup]] : t("callPrize")}</small></summary>
+    <fieldset>
+      <legend class="hidden">{t("setupQ")}</legend>
+      <p class="muted">{t("setupHint")}</p>
+      <div class="split">
+        <label class="chip"><input type="radio" name="setup" checked={setup < 0} onchange={() => (setup = -1)} />{t("nobody")}</label>
+        {#each sides as side, s (side)}
+          <label class="chip"><input type="radio" name="setup" checked={setup === s} onchange={() => (setup = s)} />{table.players[table.debaters[s]]}</label>
+        {/each}
+      </div>
+    </fieldset>
+  </details>
+{:else}
+  <fieldset><legend>{t("callQ")}</legend>{@render call()}</fieldset>
 {/if}
 
 <div class="dock">

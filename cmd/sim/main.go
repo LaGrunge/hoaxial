@@ -1,6 +1,7 @@
 // Command sim plays many matches with simple bots to tune the victory thresholds.
-// The bots copy rates seen in four test matches; they do not argue, so the result
-// says which path is easier to climb, not whether the game is fun.
+// The bots copy rates seen in test matches and play for their role: a debater may throw
+// a debate, a judge without an interest listens. They do not argue, so the result says
+// which path is easier to climb, not whether the game is fun.
 package main
 
 import (
@@ -22,6 +23,10 @@ var (
 	miss    = flag.Float64("miss", 0.12, "how often a listener names a wrong one")
 	guess   = flag.Float64("guess", 0.13, "how often a role is guessed right")
 	wrong   = flag.Float64("wrong", 0.28, "how often a role is guessed wrong")
+	sink    = flag.Float64("sink", 0.75, "how often a debater throws a debate their role wants to lose")
+	bet     = flag.Float64("bet", 0.25, "how often a judge bets that a debater wants to lose")
+	sharp   = flag.Float64("sharp", 0.6, "how often such a bet follows a real hint")
+	try     = flag.String("try", "", "thresholds to compare with, for example 4,2,3")
 )
 
 func main() {
@@ -62,6 +67,7 @@ func play(players int, seed uint64) game.Final {
 	}
 	slices.Sort(tricks)
 	secret := [2]string{}
+	var form, wish [2]float64 // how well each side talks this round and whether it wants to win
 	for g.Phase() != game.PhaseOver {
 		for _, p := range g.Pending() {
 			v := g.Player(p)
@@ -70,19 +76,30 @@ func play(players int, seed uint64) game.Final {
 				playCard(g, rng, p, v)
 			case game.PhaseSpeech:
 				side := game.Side(slices.Index(v.Table.Debaters[:], p))
+				own := 1 - 2*int(side) // the wish seen from this side
+				wish[side] = float64(v.Wish * own)
+				if v.Table.Step < 2 {
+					form[side] = skill[p] + rng.NormFloat64()*0.6
+					if wish[side] < 0 && rng.Float64() < *sink {
+						form[side] -= 0.8 // no facts, weak arguments, but not a caricature: that burns the points
+						wish[side] = -2
+					}
+				} else if form[side] < skill[p]-0.8 && wish[side] < 0 {
+					wish[side] = -2
+				}
 				secret[side] = ""
 				if rng.Float64() < *useful {
 					secret[side] = v.Trick
 				}
 				var facts []int
 				for _, c := range v.Table.Cards {
-					if c.Kind == game.Fact && c.Side == side && rng.Float64() < 0.8 {
+					if c.Kind == game.Fact && c.Side == side && wish[side] > -2 && rng.Float64() < 0.8 {
 						facts = append(facts, c.ID)
 					}
 				}
 				must(g.EndSpeech(p, facts, secret[side] != ""))
 			case game.PhaseVote:
-				must(g.Vote(p, ballot(rng, p, v, skill, secret, tricks)))
+				must(g.Vote(p, ballot(rng, p, v, form, wish, secret, tricks)))
 			case game.PhaseClues:
 				must(g.UseClue(p, game.Clue{}))
 			case game.PhaseGuess:
@@ -136,7 +153,7 @@ func playCard(g *game.Game, rng *rand.Rand, p int, v game.PlayerView) {
 	must(g.Pass(p))
 }
 
-func ballot(rng *rand.Rand, p int, v game.PlayerView, skill []float64, secret [2]string, tricks []string) game.Ballot {
+func ballot(rng *rand.Rand, p int, v game.PlayerView, form, wish [2]float64, secret [2]string, tricks []string) game.Ballot {
 	var b game.Ballot
 	tokens := func(pro bool) int {
 		t := 2 + rng.IntN(2)
@@ -145,15 +162,21 @@ func ballot(rng *rand.Rand, p int, v game.PlayerView, skill []float64, secret [2
 		}
 		return t
 	}
-	pro := rng.IntN(2) == 0
+	better := form[game.Pro]-form[game.Con]+rng.NormFloat64()*0.7 > 0
+	pro := better
 	if v.Wish != 0 && rng.Float64() < *bias {
 		pro = v.Wish > 0
-	} else if v.Wish != 0 {
-		pro = v.Wish < 0
 	}
 	b.Verdict = tokens(pro)
-	b.Speech = tokens(skill[v.Table.Debaters[game.Pro]]-skill[v.Table.Debaters[game.Con]]+rng.NormFloat64() > 0)
+	b.Speech = tokens(better)
 	side := game.Side(rng.IntN(2))
+	if rng.Float64() < *bet {
+		s := side
+		if wish[s] >= 0 && rng.Float64() < *sharp {
+			s = s.Other()
+		}
+		b.Setup = &s
+	}
 	if i := slices.Index(v.Table.Debaters[:], p); i >= 0 {
 		side = game.Side(i).Other()
 	}
@@ -208,6 +231,12 @@ func report(players int, finals []game.Final) {
 	}
 	now := game.Thresholds(players)
 	fmt.Printf("  now  %v wins by path %s\n", now, percent(shares(finals, now)))
+	if t := (game.Score{}); *try != "" {
+		if _, err := fmt.Sscanf(*try, "%d,%d,%d", &t.Orator, &t.Ideologue, &t.Detective); err != nil {
+			panic(err)
+		}
+		fmt.Printf("  try  %v wins by path %s\n", t, percent(shares(finals, t)))
+	}
 	fmt.Printf("  best %v wins by path %s\n", best, percent(bestShare))
 }
 

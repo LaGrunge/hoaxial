@@ -189,7 +189,9 @@ func (g *Game) finishRound() {
 		}
 	}
 	g.result, g.cluesSpent = r, 0
-	g.stories = append(g.stories, g.story(r.Winner))
+	s := g.story(r.Winner)
+	g.stories = append(g.stories, s)
+	g.history = append(g.history, Past{s.Resolved, s.Debaters, r.Winner, r.Raised})
 	g.enter(PhaseClues, g.everybody()...)
 }
 

@@ -656,3 +656,16 @@ func TestWinnersCompareTheSecondPath(t *testing.T) {
 		t.Fatal(w)
 	}
 }
+
+func TestHistoryRepeatsTheVerdicts(t *testing.T) {
+	g := playRandom(t, 4, 11, func(*Game) {})
+	v := g.Table()
+	if len(v.History) != v.Rounds {
+		t.Fatalf("%d rounds remembered, played %d", len(v.History), v.Rounds)
+	}
+	for i, h := range v.History {
+		if s := v.Final.Stories[i]; h.Resolved != s.Resolved || h.Debaters != s.Debaters || len(h.Raised) == 0 {
+			t.Errorf("round %d: %+v is not %+v", i, h, s)
+		}
+	}
+}

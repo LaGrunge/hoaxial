@@ -164,7 +164,7 @@ func (s *Server) address(r *http.Request) string {
 // NewRoom is what a television sends to open a room.
 type NewRoom struct {
 	Seen    []string `json:"seen"`    // cases already played at this television, oldest first
-	Minutes int      `json:"minutes"` // for every move, 0 means the default
+	Minutes int      `json:"minutes"` // for votes, clues and guesses, 0 means the default
 	Still   bool     `json:"still"`   // switch all animations off
 }
 

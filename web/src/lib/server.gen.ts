@@ -4,10 +4,12 @@ import * as game from "./game.gen";
 // source: room.go
 
 /**
- * Timings is how long the table waits.
+ * Timings is how long the table waits. Cards have no clock: debaters prepare meanwhile.
  */
 export interface Timings {
-  Move: number; // for every phase and every speech
+  Move: number; // for votes, clues and guesses
+  Speech: number; // for the first speech of a debater
+  Reply: number; // for the second one
   /**
    * Grace passes between the zero on the clock and the neutral move, so that a
    * debater can still mark facts and a late vote is not lost on the way.
@@ -53,6 +55,7 @@ export interface State {
   warmup?: Warmup; // in the lobby only
   paused: boolean;
   still: boolean; // no animations on any screen
+  untimed: boolean; // nobody is hurried now
   timeLeft: number /* int64 */; // milliseconds
 }
 /**
@@ -106,7 +109,7 @@ export interface Server {
  */
 export interface NewRoom {
   seen: string[]; // cases already played at this television, oldest first
-  minutes: number /* int */; // for every move, 0 means the default
+  minutes: number /* int */; // for votes, clues and guesses, 0 means the default
   still: boolean; // switch all animations off
 }
 /**

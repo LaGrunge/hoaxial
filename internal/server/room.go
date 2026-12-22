@@ -15,16 +15,18 @@ import (
 	"github.com/LaGrunge/hoaxial/internal/game"
 )
 
-// Timings is how long the table waits.
+// Timings is how long the table waits. Cards have no clock: debaters prepare meanwhile.
 type Timings struct {
-	Move time.Duration // for every phase and every speech
+	Move   time.Duration // for votes, clues and guesses
+	Speech time.Duration // for the first speech of a debater
+	Reply  time.Duration // for the second one
 	// Grace passes between the zero on the clock and the neutral move, so that a
 	// debater can still mark facts and a late vote is not lost on the way.
 	Grace time.Duration
 }
 
 // DefaultTimings follow docs/rules.md.
-var DefaultTimings = Timings{Move: 5 * time.Minute, Grace: 10 * time.Second}
+var DefaultTimings = Timings{Move: 5 * time.Minute, Speech: 2 * time.Minute, Reply: time.Minute, Grace: 10 * time.Second}
 
 // maxMinutes is the longest move a television may ask for.
 const maxMinutes = 10
@@ -116,6 +118,7 @@ type State struct {
 	Warmup   *Warmup          `json:"warmup,omitempty"` // in the lobby only
 	Paused   bool             `json:"paused"`
 	Still    bool             `json:"still"`    // no animations on any screen
+	Untimed  bool             `json:"untimed"`  // nobody is hurried now
 	TimeLeft int64            `json:"timeLeft"` // milliseconds
 }
 
@@ -291,6 +294,7 @@ func (r *Room) State(token string) (s State, ok bool) {
 	if r.game == nil {
 		s.Warmup = r.warmup()
 	}
+	s.Untimed = r.untimed()
 	if r.paused {
 		s.TimeLeft = r.left.Milliseconds()
 	} else if r.game != nil {
@@ -455,7 +459,7 @@ func (r *Room) manage(m Move) error {
 		if m.On {
 			r.left = max(0, time.Until(r.deadline))
 			r.stopClock()
-		} else {
+		} else if !r.untimed() {
 			r.runClock(r.left)
 		}
 	case "skip":
@@ -502,12 +506,24 @@ func (r *Room) startClock() {
 	for _, m := range r.members {
 		m.facts, m.trick = nil, false
 	}
-	if r.game.Phase() == game.PhaseOver {
+	if r.untimed() {
 		r.stopClock()
 		r.deadline = time.Time{}
 		return
 	}
-	r.runClock(r.t.Move)
+	d := r.t.Move
+	if t := r.game.Table(); t.Phase == game.PhaseSpeech {
+		d = r.t.Speech
+		if t.Step >= 2 {
+			d = r.t.Reply
+		}
+	}
+	r.runClock(d)
+}
+
+// untimed reports whether the table waits as long as it takes. The host can still skip.
+func (r *Room) untimed() bool {
+	return r.game == nil || r.game.Phase() == game.PhaseCards || r.game.Phase() == game.PhaseOver
 }
 
 func (r *Room) runClock(d time.Duration) {
