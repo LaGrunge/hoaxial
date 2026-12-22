@@ -133,4 +133,13 @@ for n in (7, 8):
 # Сила одного жетона вердикта: четыре судьи голосуют случайно, ничья = 1/2
 win = lambda bonus: sum((s + bonus > 12 - s) + .5 * (s + bonus == 12 - s) for v in it.product(range(4), repeat=4) for s in [sum(v)]) / 256
 print(f'Справка: лишний жетон в вердикте даёт стороне {win(1):.0%} вместо {win(0):.0%}, два жетона {win(2):.0%}')
+
+# Голос: имена файлов, по которым телевизор находит реплики
+V = json.loads((Path(__file__).parent.parent / 'voice/lines.json').read_text(encoding='utf-8'))
+files = [v['file'] for v in V]
+check('голос: имена записей верные и не повторяются', len(set(files)) == len(files)
+      and all(re.fullmatch(re.escape(v['cue']) + r'-([a-z]+-)?' + v['voice'] + r'-\d\d\.wav', v['file']) for v in V))
+shown = (Path(__file__).parent.parent / 'web/src/lib/voice.ts').read_text(encoding='utf-8').replace('\xa0', ' ')
+lost = [v['file'] for v in V if v['cue'] in ('wait-last', 'remark') and v['text'].replace('\xa0', ' ') not in shown]
+check('голос: реплики с экрана совпадают с листом записи', not lost, lost)
 sys.exit(bool(failed))

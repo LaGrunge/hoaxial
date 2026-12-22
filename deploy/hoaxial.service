@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 EnvironmentFile=/etc/hoaxial.env
-ExecStart=/usr/local/bin/hoaxial -domain ${DOMAIN} -certs /var/lib/hoaxial -music /var/lib/hoaxial/music
+ExecStart=/usr/local/bin/hoaxial -domain ${DOMAIN} -certs /var/lib/hoaxial -music /var/lib/hoaxial/music -voice /var/lib/hoaxial/voice
 Restart=on-failure
 RestartSec=2
 StateDirectory=hoaxial

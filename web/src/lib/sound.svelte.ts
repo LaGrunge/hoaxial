@@ -7,9 +7,10 @@ import { api } from "./net.svelte";
 const read = (key: string) => localStorage.getItem(`hoaxial:${key}`) !== "off";
 
 /** What the listener chose, and whether the browser still waits for a click. */
-export const sound = $state({ music: read("music"), effects: read("effects"), blocked: false });
+export const sound = $state({ music: read("music"), effects: read("effects"), voice: read("voice"), blocked: false });
 
-export function toggle(what: "music" | "effects") {
+export type Channel = "music" | "effects" | "voice";
+export function toggle(what: Channel) {
   sound[what] = !sound[what];
   localStorage.setItem(`hoaxial:${what}`, sound[what] ? "on" : "off");
 }
@@ -22,6 +23,8 @@ const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 export class Band {
   readonly music: GainNode;
   readonly effects: GainNode;
+  readonly voice: GainNode;
+  #duck: GainNode;
   #noise: AudioBuffer;
 
   constructor(readonly ctx: BaseAudioContext) {
@@ -30,11 +33,19 @@ export class Band {
     out.connect(new GainNode(ctx, { gain: 0.8 })).connect(ctx.destination);
     this.music = new GainNode(ctx, { gain: 0 });
     this.effects = new GainNode(ctx, { gain: 0.8 });
-    this.music.connect(out);
+    this.voice = new GainNode(ctx, { gain: 1 });
+    this.#duck = new GainNode(ctx);
+    this.music.connect(this.#duck).connect(out);
+    this.voice.connect(out);
     this.effects.connect(out);
     this.#noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = this.#noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+
+  /** The music steps back while somebody speaks. */
+  duck(on: boolean) {
+    this.#duck.gain.setTargetAtTime(on ? 0.33 : 1, this.ctx.currentTime, on ? 0.05 : 0.17);
   }
 
   /** One note: quick attack, then a fall to silence over len seconds. */
@@ -237,6 +248,9 @@ export function setMood(m: Mood) {
 export function play(what: (b: Band, at: number) => void, delay = 0) {
   if (band && band.ctx.state === "running" && sound.effects) what(band, band.ctx.currentTime + 0.02 + delay);
 }
+
+/** The announcer speaks through the same mixer, and only when people have sound on. */
+export const studio = () => (band?.ctx.state === "running" ? band : undefined);
 
 /** Starts the sound for a television. Returns what stops it. */
 export function open(): () => void {

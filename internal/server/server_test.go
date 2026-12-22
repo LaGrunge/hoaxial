@@ -427,9 +427,9 @@ func TestTelevisionSetsTheTimer(t *testing.T) {
 	}
 }
 
-func TestMusicIsOptional(t *testing.T) {
+func TestSoundsAreOptional(t *testing.T) {
 	dir := t.TempDir()
-	_, url := start(t, Config{Music: filepath.Join(dir, "music")})
+	_, url := start(t, Config{Music: filepath.Join(dir, "music"), Voice: filepath.Join(dir, "voice")})
 	get := func(path string) (int, string) {
 		res, err := http.Get(url + path)
 		if err != nil {
@@ -442,10 +442,15 @@ func TestMusicIsOptional(t *testing.T) {
 	if code, body := get("/api/music"); code != http.StatusOK || body != "[]" {
 		t.Fatal(code, body)
 	}
-	if err := os.Mkdir(filepath.Join(dir, "music"), 0o700); err != nil {
-		t.Fatal(err)
+	if code, body := get("/api/voice/ru"); code != http.StatusOK || body != "[]" {
+		t.Fatal(code, body)
 	}
-	for _, name := range []string{"secret.mp3", "music/theme.mp3", "music/round-1.mp3", "music/notes.txt"} {
+	for _, name := range []string{"music", "voice/ru"} {
+		if err := os.MkdirAll(filepath.Join(dir, name), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"secret.mp3", "music/theme.mp3", "music/round-1.mp3", "music/notes.txt", "voice/raw.mp3", "voice/ru/time-up-m-01.mp3", "voice/ru/raw.wav"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -456,7 +461,18 @@ func TestMusicIsOptional(t *testing.T) {
 	if code, body := get("/music/theme.mp3"); code != http.StatusOK || body != "music/theme.mp3" {
 		t.Fatal(code, body)
 	}
-	for _, path := range []string{"/music/notes.txt", "/music/absent.mp3", "/music/..%2fsecret.mp3"} {
+	if _, body := get("/api/voice/ru"); body != `["time-up-m-01.mp3"]` {
+		t.Fatal(body)
+	}
+	for _, lang := range []string{"en", "..", "%2e%2e", "..%2fmusic"} {
+		if _, body := get("/api/voice/" + lang); strings.Contains(body, "mp3") {
+			t.Fatal(lang, body)
+		}
+	}
+	if code, body := get("/voice/ru/time-up-m-01.mp3"); code != http.StatusOK || body != "voice/ru/time-up-m-01.mp3" {
+		t.Fatal(code, body)
+	}
+	for _, path := range []string{"/music/notes.txt", "/music/absent.mp3", "/music/..%2fsecret.mp3", "/voice/ru/raw.wav", "/voice/en/time-up-m-01.mp3", "/voice/%2e%2e/secret.mp3", "/voice/ru/..%2fraw.mp3"} {
 		if code, _ := get(path); code != http.StatusNotFound {
 			t.Fatal(path, code)
 		}

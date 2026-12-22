@@ -10,6 +10,7 @@
   import Stray from "./Stray.svelte";
   import Verdict from "./Verdict.svelte";
   import Window from "./Window.svelte";
+  import { lines } from "./lib/announcer.svelte";
   import { Director } from "./lib/director.svelte";
   import { t, x, type Key } from "./lib/i18n.svelte";
   import { mode, pace, skipScenes } from "./lib/motion.svelte";
@@ -48,7 +49,9 @@
     const timer = setTimeout(() => (slow = true), 20_000);
     return () => clearTimeout(timer);
   });
-  const call = $derived(t("waitingFor", late) + (slow && table && table.pending.length === 1 ? `. ${onLate(table)}` : ""));
+  const tease = $derived(slow && table && table.pending.length === 1 ? onLate(table, lines.all) : undefined);
+  const call = $derived(t("waitingFor", late) + (tease ? `. ${tease.text}` : ""));
+  const gone = $derived(tease && !seats[table!.pending[0]]?.online); // the phone sleeps, teasing will not help
 
   const now = $derived(
     !table ? "" : late ? call : phase === "clues" && !table.cluesLeft ? t("tv_noClues") : t((phase === "speech" ? `tv_speech${table.step}` : `tv_${phase}`) as Key, table.players[speaker ?? 0]),
@@ -134,7 +137,7 @@
       <p>{#key phase}<span class="rise">{#if table}{t(`phase_${table.phase}` as Key)}<small>{t("round", table.round + 1, table.rounds)}<br />{t("house")} {code}</small>{:else}{t("title")}{/if}</span>{/key}</p>
       {#if table && !wide}{#key now}<p class="now rise">{now}</p>{/key}
       {:else if !table}<p class="house">{t("house")} <b>{code}</b></p>{/if}
-      <div class="tools"><Sound {room} nudge={slow} truth={modifier?.id} {fresh} curtains={order.map(opensAt)} />{#if table && phase !== "over" && (s.paused || !s.untimed)}<Clock {room} />{/if}</div>
+      <div class="tools"><Sound {room} nudge={slow} tease={gone ? "drop" : tease?.file} truth={modifier?.id} {fresh} curtains={order.map(opensAt)} />{#if table && phase !== "over" && (s.paused || !s.untimed)}<Clock {room} />{/if}</div>
     </div>
 
     {#if speaker !== undefined}

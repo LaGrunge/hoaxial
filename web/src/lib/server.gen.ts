@@ -98,6 +98,7 @@ export interface Config {
   Timings: Timings;
   TrustProxy: boolean; // take the client address from the last X-Forwarded-For entry
   Music: string; // folder with background music, may be missing
+  Voice: string; // folder with a folder of announcer lines for each language, may be missing
 }
 /**
  * Server is an http.Handler with all the rooms.

@@ -22,3 +22,7 @@ web/dist/*
 
 # Licensed music is not ours to hand out
 *.mp3
+
+# Neither are the voices of the announcers
+*.wav
+*.m4a

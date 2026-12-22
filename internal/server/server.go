@@ -42,6 +42,7 @@ type Config struct {
 	Timings    Timings
 	TrustProxy bool   // take the client address from the last X-Forwarded-For entry
 	Music      string // folder with background music, may be missing
+	Voice      string // folder with a folder of announcer lines for each language, may be missing
 }
 
 // Server is an http.Handler with all the rooms.
@@ -69,6 +70,8 @@ func New(cfg Config, ui http.Handler) *Server {
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
 	s.mux.HandleFunc("GET /api/music", s.tracks)
 	s.mux.HandleFunc("GET /music/{name}", s.track)
+	s.mux.HandleFunc("GET /api/voice/{lang}", s.lines)
+	s.mux.HandleFunc("GET /voice/{lang}/{name}", s.line)
 	if ui != nil {
 		s.mux.Handle("GET /", ui)
 	}

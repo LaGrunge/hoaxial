@@ -62,6 +62,10 @@ Put your own music into the folder `music` next to the server, or point `-music`
 one: `theme.mp3` plays in the lobby and the finale, the other `.mp3` files take turns by
 round. Without the folder a built-in polka plays.
 
+The television can also speak. Record the lines of [voice/LINES.md](voice/LINES.md) and put
+them as `.mp3` files with the names from the list into `voice/ru` (another folder: `-voice`).
+Record as many as you like: a moment without a file stays silent.
+
 The server is one Go program with the Svelte screens built in. Matches live in
 memory: there is no database, and a restart ends them. For a server with its own
 domain and HTTPS see [deploy/install.sh](deploy/install.sh).
@@ -69,6 +73,10 @@ domain and HTTPS see [deploy/install.sh](deploy/install.sh).
 Свою музыку положите в папку `music` рядом с сервером или укажите другую ключом `-music`:
 `theme.mp3` играет в лобби и финале, остальные `.mp3` сменяются по раундам. Без папки играет
 встроенная полька.
+
+Телевизор умеет говорить. Запишите реплики из [voice/LINES.md](voice/LINES.md) и положите их
+файлами `.mp3` с именами из листа в папку `voice/ru` (другая папка: ключ `-voice`). Можно
+записать не всё: момент без файла пройдёт молча.
 
 Сервер — одна программа на Go, экраны на Svelte вшиты в неё. Партии живут в памяти:
 базы данных нет, перезапуск их обрывает. Как поставить на свой домен с HTTPS, видно в

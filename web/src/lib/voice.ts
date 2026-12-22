@@ -64,7 +64,13 @@ const late: Line[] = [
   ["Чайник остыл дважды.", "The kettle has gone cold twice."],
   ["Кот уже проголосовал.", "The cat has already voted."],
   ["Мы никуда не спешим. Почти.", "We are in no hurry. Almost."],
+  ["Весь двор ждёт. Кого — написано на экране.", "The whole yard is waiting. The name is on the screen."],
+  ["Тук-тук. Остался один телефон.", "Knock, knock. One phone to go."],
+  ["Кто-то у нас задумался. Имя — на экране.", "Somebody is deep in thought. The name is on the screen."],
+  ["Не торопим. Просто смотрим. Всем двором.", "No rush. We are just looking. The whole yard."],
 ];
+/** Recordings of the lines above, in the same order: the ear and the eye get the same words. */
+const lateFiles = ["m-01", "m-02", "m-03", "m-04", "f-01", "f-02", "f-03", "f-04"].map((n) => `wait-last-${n}.mp3`);
 
 const fill = ([ru, en]: Line, args: string[]) =>
   (lang.now === "ru" ? ru : en).replace(/\{(\d)\}/g, (_, i: string) => args[Number(i)] ?? "");
@@ -102,7 +108,14 @@ export function onCourt(table: TableView, r: Result): string {
   return fill(pick(verdict[r.court === r.winner ? "same" : "other"], table.players.join(), table.round), []);
 }
 
-export const onLate = (table: TableView): string => fill(pick(late, table.players.join(), table.round + table.step), []);
+/** How the yard teases the last one. Where some of the lines are recorded, it takes one of those. */
+export function onLate(table: TableView, recorded: string[]): { text: string; file: string } {
+  const all = late.map((line, i) => ({ line, file: lateFiles[i] }));
+  const heard = all.filter((l) => recorded.includes(l.file));
+  const from = heard.length ? heard : all;
+  const { line, file } = from[(hash(table.players.join()) + table.round) % from.length];
+  return { text: fill(line, []), file };
+}
 
 const awards: Record<string, { name: Line; why: Line }> = {
   ownEnemy: { name: ["Сам себе враг", "Own Worst Enemy"], why: ["Блестящая победа в споре во вред своей роли", "Won a debate that hurt their own role"] },

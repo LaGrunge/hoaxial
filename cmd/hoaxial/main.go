@@ -23,11 +23,12 @@ func main() {
 	domain := flag.String("domain", "", "serve this domain on ports 80 and 443 with a Let's Encrypt certificate")
 	certs := flag.String("certs", "certs", "folder for certificates")
 	music := flag.String("music", "music", "folder with background music for the TV: theme.mp3 and tracks for the rounds; without it a built-in tune plays")
+	voice := flag.String("voice", "voice", "folder with the announcer of the TV: ru/*.mp3 and so on, named as in voice/LINES.md; without it nobody speaks")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	s := server.New(server.Config{TrustProxy: *proxy, Music: *music}, web.Handler())
+	s := server.New(server.Config{TrustProxy: *proxy, Music: *music, Voice: *voice}, web.Handler())
 	swept := make(chan struct{})
 	go func() { defer close(swept); s.Run(ctx) }()
 

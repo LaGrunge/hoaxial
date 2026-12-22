@@ -1,0 +1,1218 @@
+[
+ {
+  "file": "lobby-open-m-01.wav",
+  "voice": "m",
+  "cue": "lobby-open",
+  "text": "Двор открыт. Вход — с телефона, по коду на экране.",
+  "direction": "приветливо, но при исполнении",
+  "priority": 1
+ },
+ {
+  "file": "lobby-enough-m-01.wav",
+  "voice": "m",
+  "cue": "lobby-enough",
+  "text": "Народу хватает. Можно начинать — или подождать ещё соседей.",
+  "direction": "деловито, без нажима: решать им",
+  "priority": 1
+ },
+ {
+  "file": "match-start-m-01.wav",
+  "voice": "m",
+  "cue": "match-start",
+  "text": "Партия началась. Сначала телефон: там ваша тайная роль. Никому не показывать.",
+  "direction": "торжественно; «никому не показывать» — строго, с прищуром",
+  "priority": 1
+ },
+ {
+  "file": "case-open-m-01.wav",
+  "voice": "m",
+  "cue": "case-open",
+  "text": "Новое дело. Читаем — можно вслух.",
+  "direction": "спокойно, как объявляют пункт повестки",
+  "priority": 1
+ },
+ {
+  "file": "case-open-m-02.wav",
+  "voice": "m",
+  "cue": "case-open",
+  "text": "Следующее дело. Прочли — нажмите кнопку на телефоне.",
+  "direction": "ровно, вторая фраза чуть медленнее",
+  "priority": 1
+ },
+ {
+  "file": "case-open-m-03.wav",
+  "voice": "m",
+  "cue": "case-open",
+  "text": "Внимание на экран: новое дело.",
+  "direction": "бодро, зовёт оторваться от телефонов",
+  "priority": 1
+ },
+ {
+  "file": "case-last-m-01.wav",
+  "voice": "m",
+  "cue": "case-last",
+  "text": "Последнее дело партии. Читаем.",
+  "direction": "весомо, с паузой после «партии»",
+  "priority": 1
+ },
+ {
+  "file": "cards-open-m-01.wav",
+  "voice": "m",
+  "cue": "cards-open",
+  "text": "Теперь карты. Каждый тайно кидает одну. Или пропускает.",
+  "direction": "три коротких шага, «или пропускает» — в сторону",
+  "priority": 1
+ },
+ {
+  "file": "cards-open-m-02.wav",
+  "voice": "m",
+  "cue": "cards-open",
+  "text": "Карты на стол. По одной, втёмную.",
+  "direction": "коротко, по-командирски, но с улыбкой",
+  "priority": 1
+ },
+ {
+  "file": "cards-open-m-03.wav",
+  "voice": "m",
+  "cue": "cards-open",
+  "text": "Ход картами. Спорщики тем временем готовят речь.",
+  "direction": "спокойно, вторая фраза тише",
+  "priority": 1
+ },
+ {
+  "file": "speech-first-m-01.wav",
+  "voice": "m",
+  "cue": "speech-first",
+  "text": "Тишина во дворе. Слово стороне «за».",
+  "direction": "негромко и веско: сам подаёт пример тишины",
+  "priority": 1
+ },
+ {
+  "file": "speech-first-m-02.wav",
+  "voice": "m",
+  "cue": "speech-first",
+  "text": "Начинаем речи. Первой говорит сторона «за».",
+  "direction": "ровно, как председатель",
+  "priority": 1
+ },
+ {
+  "file": "speech-first-m-03.wav",
+  "voice": "m",
+  "cue": "speech-first",
+  "text": "Прошу внимания. Выступает сторона «за».",
+  "direction": "чуть церемонно",
+  "priority": 1
+ },
+ {
+  "file": "speech-con-m-01.wav",
+  "voice": "m",
+  "cue": "speech-con",
+  "text": "Теперь сторона «против».",
+  "direction": "коротко, сразу после чужой речи; не тянуть",
+  "priority": 1
+ },
+ {
+  "file": "speech-con-m-02.wav",
+  "voice": "m",
+  "cue": "speech-con",
+  "text": "Слово стороне «против».",
+  "direction": "коротко, ровно",
+  "priority": 1
+ },
+ {
+  "file": "reply-con-m-01.wav",
+  "voice": "m",
+  "cue": "reply-con",
+  "text": "Ответ стороны «против».",
+  "direction": "коротко, ударение на «ответ»",
+  "priority": 1
+ },
+ {
+  "file": "reply-con-m-02.wav",
+  "voice": "m",
+  "cue": "reply-con",
+  "text": "«Против» отвечает на доводы.",
+  "direction": "коротко, по-деловому",
+  "priority": 1
+ },
+ {
+  "file": "reply-pro-m-01.wav",
+  "voice": "m",
+  "cue": "reply-pro",
+  "text": "Последнее слово — стороне «за».",
+  "direction": "коротко, с весом на «последнее»",
+  "priority": 1
+ },
+ {
+  "file": "reply-pro-m-02.wav",
+  "voice": "m",
+  "cue": "reply-pro",
+  "text": "Ответ стороны «за». Потом голосуем.",
+  "direction": "коротко; вторая фраза — скороговоркой в сторону",
+  "priority": 1
+ },
+ {
+  "file": "time-30-m-01.wav",
+  "voice": "m",
+  "cue": "time-30",
+  "text": "Полминуты.",
+  "direction": "тихо и ровно, как суфлёр: не напугать спорщика",
+  "priority": 1
+ },
+ {
+  "file": "time-30-m-02.wav",
+  "voice": "m",
+  "cue": "time-30",
+  "text": "Тридцать секунд.",
+  "direction": "тихо, без интонации приказа",
+  "priority": 1
+ },
+ {
+  "file": "move-30-m-01.wav",
+  "voice": "m",
+  "cue": "move-30",
+  "text": "Осталось полминуты. Кто не успел — поторопитесь.",
+  "direction": "спокойно, по-доброму: не выговор",
+  "priority": 1
+ },
+ {
+  "file": "time-up-m-01.wav",
+  "voice": "m",
+  "cue": "time-up",
+  "text": "Время!",
+  "direction": "одно слово, чётко, не криком",
+  "priority": 1
+ },
+ {
+  "file": "time-up-m-02.wav",
+  "voice": "m",
+  "cue": "time-up",
+  "text": "Время вышло. Закругляемся.",
+  "direction": "твёрдо, но вежливо",
+  "priority": 1
+ },
+ {
+  "file": "vote-open-m-01.wav",
+  "voice": "m",
+  "cue": "vote-open",
+  "text": "Речи окончены. Голосуем на телефонах.",
+  "direction": "ровно, подводит черту",
+  "priority": 1
+ },
+ {
+  "file": "vote-open-m-02.wav",
+  "voice": "m",
+  "cue": "vote-open",
+  "text": "Голосование. Кто прав — и кто лучше говорил.",
+  "direction": "пауза после «прав»: это два разных вопроса",
+  "priority": 1
+ },
+ {
+  "file": "vote-open-m-03.wav",
+  "voice": "m",
+  "cue": "vote-open",
+  "text": "Прения закрыты. Решаем на телефонах.",
+  "direction": "важно, сам доволен словом «прения»",
+  "priority": 1
+ },
+ {
+  "file": "wait-last-m-01.wav",
+  "voice": "m",
+  "cue": "wait-last",
+  "text": "Двор стареет.",
+  "direction": "философски, со вздохом",
+  "priority": 1
+ },
+ {
+  "file": "wait-last-m-04.wav",
+  "voice": "m",
+  "cue": "wait-last",
+  "text": "Мы никуда не спешим. Почти.",
+  "direction": "невозмутимо; «почти» — после паузы, суше",
+  "priority": 1
+ },
+ {
+  "file": "verdict-pro-m-01.wav",
+  "voice": "m",
+  "cue": "verdict-pro",
+  "text": "Постановлено! Сторона «за» победила.",
+  "direction": "первое слово — как удар печати, второе предложение спокойнее",
+  "priority": 1
+ },
+ {
+  "file": "verdict-pro-m-02.wav",
+  "voice": "m",
+  "cue": "verdict-pro",
+  "text": "Двор — за! Постановлено.",
+  "direction": "радостно, «постановлено» ставит точку",
+  "priority": 1
+ },
+ {
+  "file": "verdict-con-m-01.wav",
+  "voice": "m",
+  "cue": "verdict-con",
+  "text": "Постановлено! Сторона «против» победила.",
+  "direction": "первое слово — как удар печати",
+  "priority": 1
+ },
+ {
+  "file": "verdict-con-m-02.wav",
+  "voice": "m",
+  "cue": "verdict-con",
+  "text": "Двор — против! Постановлено.",
+  "direction": "твёрдо, с точкой в конце",
+  "priority": 1
+ },
+ {
+  "file": "verdict-any-m-01.wav",
+  "voice": "m",
+  "cue": "verdict-any",
+  "text": "Постановлено!",
+  "direction": "главное слово игры: веско, с удовольствием, не торопясь",
+  "priority": 1
+ },
+ {
+  "file": "clues-open-m-01.wav",
+  "voice": "m",
+  "cue": "clues-open",
+  "text": "Можно потратить улику. Или приберечь: их мало.",
+  "direction": "заговорщицки, вполголоса",
+  "priority": 1
+ },
+ {
+  "file": "clues-last-m-01.wav",
+  "voice": "m",
+  "cue": "clues-last",
+  "text": "Последний шанс потратить улику. В финале они не пригодятся.",
+  "direction": "настойчиво, но без спешки",
+  "priority": 1
+ },
+ {
+  "file": "guess-open-m-01.wav",
+  "voice": "m",
+  "cue": "guess-open",
+  "text": "Дела закрыты. Теперь угадываем роли — на телефонах.",
+  "direction": "торжественно, как перед главным номером",
+  "priority": 1
+ },
+ {
+  "file": "guess-open-m-02.wav",
+  "voice": "m",
+  "cue": "guess-open",
+  "text": "Все споры позади. У кого какая роль? Отвечаем на телефонах.",
+  "direction": "вопрос — с настоящим любопытством",
+  "priority": 1
+ },
+ {
+  "file": "finale-open-m-01.wav",
+  "voice": "m",
+  "cue": "finale-open",
+  "text": "Шторы открываются. Смотрим, кто есть кто.",
+  "direction": "медленно, с предвкушением",
+  "priority": 1
+ },
+ {
+  "file": "finale-win-m-01.wav",
+  "voice": "m",
+  "cue": "finale-win",
+  "text": "Победа присуждена. Аплодисменты!",
+  "direction": "торжественно; «аплодисменты» — громче, зовёт хлопать",
+  "priority": 1
+ },
+ {
+  "file": "pause-on-m-01.wav",
+  "voice": "m",
+  "cue": "pause-on",
+  "text": "Пауза. Часы стоят.",
+  "direction": "спокойно, успокаивает",
+  "priority": 1
+ },
+ {
+  "file": "pause-on-m-02.wav",
+  "voice": "m",
+  "cue": "pause-on",
+  "text": "Объявляется перерыв. Далеко не расходимся.",
+  "direction": "официально, вторая фраза — по-свойски",
+  "priority": 1
+ },
+ {
+  "file": "pause-off-m-01.wav",
+  "voice": "m",
+  "cue": "pause-off",
+  "text": "Продолжаем. Все по окнам.",
+  "direction": "бодро, собирает народ",
+  "priority": 1
+ },
+ {
+  "file": "lobby-open-f-01.wav",
+  "voice": "f",
+  "cue": "lobby-open",
+  "text": "Заходите во двор! Наводите телефон на код.",
+  "direction": "радушно, как зовут с балкона",
+  "priority": 1
+ },
+ {
+  "file": "lobby-enough-f-01.wav",
+  "voice": "f",
+  "cue": "lobby-enough",
+  "text": "Ну вот, уже компания! Кнопка «Начать» — у того, чьё имя на доске.",
+  "direction": "обрадованно; вторую фразу — чётко, это инструкция",
+  "priority": 1
+ },
+ {
+  "file": "match-start-f-01.wav",
+  "voice": "f",
+  "cue": "match-start",
+  "text": "Начали! Загляните в телефон — там тайная роль. Соседям ни слова.",
+  "direction": "весело; «соседям ни слова» — шёпотом",
+  "priority": 1
+ },
+ {
+  "file": "case-open-f-01.wav",
+  "voice": "f",
+  "cue": "case-open",
+  "text": "А вот и новое дело. Кто читает вслух?",
+  "direction": "живо, вопрос — всерьёз, ждёт добровольца",
+  "priority": 1
+ },
+ {
+  "file": "case-open-f-02.wav",
+  "voice": "f",
+  "cue": "case-open",
+  "text": "Так, соседи, свежее дело. Читаем.",
+  "direction": "по-свойски, собирает внимание",
+  "priority": 1
+ },
+ {
+  "file": "case-open-f-03.wav",
+  "voice": "f",
+  "cue": "case-open",
+  "text": "Глядите-ка, новое дело принесли.",
+  "direction": "с любопытством, будто сама ещё не читала",
+  "priority": 1
+ },
+ {
+  "file": "case-last-f-01.wav",
+  "voice": "f",
+  "cue": "case-last",
+  "text": "Последнее дело! А потом узнаем, кто есть кто.",
+  "direction": "с предвкушением",
+  "priority": 1
+ },
+ {
+  "file": "cards-open-f-01.wav",
+  "voice": "f",
+  "cue": "cards-open",
+  "text": "Карты! Кидаем одну: помочь или подпортить. Втихаря.",
+  "direction": "озорно; «втихаря» — тише, по секрету",
+  "priority": 1
+ },
+ {
+  "file": "cards-open-f-02.wav",
+  "voice": "f",
+  "cue": "cards-open",
+  "text": "Доставайте карты. Кому подкинем?",
+  "direction": "с хитрецой",
+  "priority": 1
+ },
+ {
+  "file": "cards-open-f-03.wav",
+  "voice": "f",
+  "cue": "cards-open",
+  "text": "Карты, соседи. Не спешим: часов нет.",
+  "direction": "спокойно, никого не гонит",
+  "priority": 1
+ },
+ {
+  "file": "speech-first-f-01.wav",
+  "voice": "f",
+  "cue": "speech-first",
+  "text": "Тсс! Говорит сторона «за».",
+  "direction": "«тсс» настоящее, дальше вполголоса",
+  "priority": 1
+ },
+ {
+  "file": "speech-first-f-02.wav",
+  "voice": "f",
+  "cue": "speech-first",
+  "text": "Слушаем! Сторона «за», вам слово.",
+  "direction": "бодро, с уважением к спорщику",
+  "priority": 1
+ },
+ {
+  "file": "speech-first-f-03.wav",
+  "voice": "f",
+  "cue": "speech-first",
+  "text": "Ну, поехали. «За», убедите нас.",
+  "direction": "азартно, подбадривает",
+  "priority": 1
+ },
+ {
+  "file": "speech-con-f-01.wav",
+  "voice": "f",
+  "cue": "speech-con",
+  "text": "А что скажет «против»?",
+  "direction": "коротко, с интересом; не тянуть",
+  "priority": 1
+ },
+ {
+  "file": "speech-con-f-02.wav",
+  "voice": "f",
+  "cue": "speech-con",
+  "text": "Очередь стороны «против».",
+  "direction": "коротко, ровно",
+  "priority": 1
+ },
+ {
+  "file": "reply-con-f-01.wav",
+  "voice": "f",
+  "cue": "reply-con",
+  "text": "Теперь ответ. «Против», продолжайте.",
+  "direction": "коротко, приглашает",
+  "priority": 1
+ },
+ {
+  "file": "reply-con-f-02.wav",
+  "voice": "f",
+  "cue": "reply-con",
+  "text": "И сразу ответ — снова «против».",
+  "direction": "коротко, на одном дыхании",
+  "priority": 1
+ },
+ {
+  "file": "reply-pro-f-01.wav",
+  "voice": "f",
+  "cue": "reply-pro",
+  "text": "И последнее слово. «За», отвечайте.",
+  "direction": "коротко, тепло",
+  "priority": 1
+ },
+ {
+  "file": "reply-pro-f-02.wav",
+  "voice": "f",
+  "cue": "reply-pro",
+  "text": "«За», ваш ответ. И будем решать.",
+  "direction": "коротко; «и будем решать» — в сторону",
+  "priority": 1
+ },
+ {
+  "file": "time-30-f-01.wav",
+  "voice": "f",
+  "cue": "time-30",
+  "text": "Полминуты.",
+  "direction": "тихо, мягко, как подсказка из-за кулис",
+  "priority": 1
+ },
+ {
+  "file": "time-30-f-02.wav",
+  "voice": "f",
+  "cue": "time-30",
+  "text": "Осталось тридцать секунд.",
+  "direction": "тихо и ровно, без тревоги",
+  "priority": 1
+ },
+ {
+  "file": "move-30-f-01.wav",
+  "voice": "f",
+  "cue": "move-30",
+  "text": "Полминуты! Дожимаем кнопки.",
+  "direction": "бодро, подгоняет с улыбкой",
+  "priority": 1
+ },
+ {
+  "file": "time-up-f-01.wav",
+  "voice": "f",
+  "cue": "time-up",
+  "text": "Время!",
+  "direction": "одно слово, звонко, не криком",
+  "priority": 1
+ },
+ {
+  "file": "time-up-f-02.wav",
+  "voice": "f",
+  "cue": "time-up",
+  "text": "Всё, время. Заканчиваем.",
+  "direction": "мягко, но окончательно",
+  "priority": 1
+ },
+ {
+  "file": "vote-open-f-01.wav",
+  "voice": "f",
+  "cue": "vote-open",
+  "text": "Наговорились? Голосуем!",
+  "direction": "с улыбкой, без ехидства",
+  "priority": 1
+ },
+ {
+  "file": "vote-open-f-02.wav",
+  "voice": "f",
+  "cue": "vote-open",
+  "text": "Ну что, кто убедил? Голосуем на телефонах.",
+  "direction": "вопрос — живой, вторая фраза — чётко",
+  "priority": 1
+ },
+ {
+  "file": "vote-open-f-03.wav",
+  "voice": "f",
+  "cue": "vote-open",
+  "text": "Все в телефоны: голосуем. Заметили уловку — назовите.",
+  "direction": "деловито; вторая фраза — как совет подруге",
+  "priority": 1
+ },
+ {
+  "file": "wait-last-f-01.wav",
+  "voice": "f",
+  "cue": "wait-last",
+  "text": "Весь двор ждёт. Кого — написано на экране.",
+  "direction": "ласково-ехидно, не обидно",
+  "priority": 1
+ },
+ {
+  "file": "wait-last-f-02.wav",
+  "voice": "f",
+  "cue": "wait-last",
+  "text": "Тук-тук. Остался один телефон.",
+  "direction": "«тук-тук» игриво, дальше спокойно",
+  "priority": 1
+ },
+ {
+  "file": "verdict-pro-f-01.wav",
+  "voice": "f",
+  "cue": "verdict-pro",
+  "text": "Постановлено: «за»!",
+  "direction": "звонко, с подъёмом на «за»",
+  "priority": 1
+ },
+ {
+  "file": "verdict-pro-f-02.wav",
+  "voice": "f",
+  "cue": "verdict-pro",
+  "text": "Двор сказал «за». Постановлено!",
+  "direction": "довольно, с точкой",
+  "priority": 1
+ },
+ {
+  "file": "verdict-con-f-01.wav",
+  "voice": "f",
+  "cue": "verdict-con",
+  "text": "Постановлено: «против»!",
+  "direction": "звонко, чуть удивлённо",
+  "priority": 1
+ },
+ {
+  "file": "verdict-con-f-02.wav",
+  "voice": "f",
+  "cue": "verdict-con",
+  "text": "Победило «против». Так и запишем.",
+  "direction": "спокойно; «так и запишем» — передразнивает управдома",
+  "priority": 1
+ },
+ {
+  "file": "clues-open-f-01.wav",
+  "voice": "f",
+  "cue": "clues-open",
+  "text": "Любопытно, кто подкинул карту? Потратьте улику на телефоне.",
+  "direction": "вполголоса, подначивает",
+  "priority": 1
+ },
+ {
+  "file": "clues-open-f-02.wav",
+  "voice": "f",
+  "cue": "clues-open",
+  "text": "Улики — на телефоне. Одну за раунд, не больше.",
+  "direction": "просто, как правило дома",
+  "priority": 1
+ },
+ {
+  "file": "clues-last-f-01.wav",
+  "voice": "f",
+  "cue": "clues-last",
+  "text": "Остались улики? Сейчас или никогда: дальше финал.",
+  "direction": "с азартом",
+  "priority": 1
+ },
+ {
+  "file": "guess-open-f-01.wav",
+  "voice": "f",
+  "cue": "guess-open",
+  "text": "А теперь самое интересное: кто есть кто? Гадаем на телефонах.",
+  "direction": "с предвкушением; вопрос — нараспев",
+  "priority": 1
+ },
+ {
+  "file": "finale-open-f-01.wav",
+  "voice": "f",
+  "cue": "finale-open",
+  "text": "Шторы! Сейчас всё узнаем.",
+  "direction": "в нетерпении, почти шёпотом на втором предложении",
+  "priority": 1
+ },
+ {
+  "file": "finale-win-f-01.wav",
+  "voice": "f",
+  "cue": "finale-win",
+  "text": "Вот кто всех перехитрил! Хлопаем.",
+  "direction": "восхищённо, зовёт хлопать",
+  "priority": 1
+ },
+ {
+  "file": "pause-on-f-01.wav",
+  "voice": "f",
+  "cue": "pause-on",
+  "text": "Перерыв! Чайник сам себя не поставит.",
+  "direction": "по-домашнему, уже уходя на кухню",
+  "priority": 1
+ },
+ {
+  "file": "pause-off-f-01.wav",
+  "voice": "f",
+  "cue": "pause-off",
+  "text": "Продолжаем! Телефоны в руки.",
+  "direction": "бодро, собирает всех обратно",
+  "priority": 1
+ },
+ {
+  "file": "pause-off-f-02.wav",
+  "voice": "f",
+  "cue": "pause-off",
+  "text": "Перерыв окончен. На чём мы остановились?",
+  "direction": "весело, вопрос — в комнату",
+  "priority": 1
+ },
+ {
+  "file": "match-start-mf-01.wav",
+  "voice": "mf",
+  "cue": "match-start",
+  "text": "М: Заседание двора открыто. / Ж: Роли — в телефонах. И чур не подглядывать!",
+  "direction": "он — церемонно, она — весело перебивает; между репликами без паузы",
+  "priority": 1
+ },
+ {
+  "file": "verdict-any-mf-01.wav",
+  "voice": "mf",
+  "cue": "verdict-any",
+  "text": "Вместе: Постановлено!",
+  "direction": "хором, в один удар; три дубля, пока не попадёте вместе",
+  "priority": 1
+ },
+ {
+  "file": "finale-open-mf-01.wav",
+  "voice": "mf",
+  "cue": "finale-open",
+  "text": "М: Внимание на окна. / Ж: Ой, что сейчас будет!",
+  "direction": "он — строго, она — не может усидеть",
+  "priority": 1
+ },
+ {
+  "file": "finale-win-mf-01.wav",
+  "voice": "mf",
+  "cue": "finale-win",
+  "text": "Ж: Поздравляем! / М: Двор гордится.",
+  "direction": "она — радостно, он — сдержанно, но растроган",
+  "priority": 1
+ },
+ {
+  "file": "lobby-warmup-m-01.wav",
+  "voice": "m",
+  "cue": "lobby-warmup",
+  "text": "Разминка. Дело пустяковое, очков не даёт. Голосуем на телефонах.",
+  "direction": "с серьёзным лицом о пустяке",
+  "priority": 2
+ },
+ {
+  "file": "lobby-enough-m-02.wav",
+  "voice": "m",
+  "cue": "lobby-enough",
+  "text": "Кворум есть. Начинает тот, кого назвал экран.",
+  "direction": "важно: любит слово «кворум»",
+  "priority": 2
+ },
+ {
+  "file": "case-open-m-04.wav",
+  "voice": "m",
+  "cue": "case-open",
+  "text": "Дело следующее. Читаем без спешки: часов нет.",
+  "direction": "спокойно, разрешает не торопиться",
+  "priority": 2
+ },
+ {
+  "file": "case-button-m-01.wav",
+  "voice": "m",
+  "cue": "case-button",
+  "text": "Кто прочёл — отметьтесь на телефоне.",
+  "direction": "мягко, как просят расписаться в журнале",
+  "priority": 2
+ },
+ {
+  "file": "cards-open-m-04.wav",
+  "voice": "m",
+  "cue": "cards-open",
+  "text": "По карте с каждого. Или пас — тоже ход.",
+  "direction": "деловито, вторая фраза — успокаивает",
+  "priority": 2
+ },
+ {
+  "file": "speech-first-m-04.wav",
+  "voice": "m",
+  "cue": "speech-first",
+  "text": "Слово предоставляется стороне «за». Регламент на экране.",
+  "direction": "нарочито официально: это его звёздный час",
+  "priority": 2
+ },
+ {
+  "file": "move-30-m-02.wav",
+  "voice": "m",
+  "cue": "move-30",
+  "text": "Тридцать секунд до конца хода.",
+  "direction": "ровно, как объявление на станции",
+  "priority": 2
+ },
+ {
+  "file": "time-up-m-03.wav",
+  "voice": "m",
+  "cue": "time-up",
+  "text": "Регламент!",
+  "direction": "одно слово, с достоинством; не кричать",
+  "priority": 2
+ },
+ {
+  "file": "vote-open-m-04.wav",
+  "voice": "m",
+  "cue": "vote-open",
+  "text": "Тайное голосование. В чужой телефон не смотреть.",
+  "direction": "строго, вторая фраза — с прищуром",
+  "priority": 2
+ },
+ {
+  "file": "wait-last-m-02.wav",
+  "voice": "m",
+  "cue": "wait-last",
+  "text": "Чайник остыл дважды.",
+  "direction": "с тихим укором",
+  "priority": 2
+ },
+ {
+  "file": "wait-last-m-03.wav",
+  "voice": "m",
+  "cue": "wait-last",
+  "text": "Кот уже проголосовал.",
+  "direction": "невозмутимо, как факт из протокола",
+  "priority": 2
+ },
+ {
+  "file": "clues-open-m-02.wav",
+  "voice": "m",
+  "cue": "clues-open",
+  "text": "Улика покажет, кто кинул карту. Ответ увидите только вы.",
+  "direction": "вполголоса, по секрету",
+  "priority": 2
+ },
+ {
+  "file": "finale-again-m-01.wav",
+  "voice": "m",
+  "cue": "finale-again",
+  "text": "Партия закрыта. Ещё одну? Решает ведущий.",
+  "direction": "довольно, вопрос — с надеждой",
+  "priority": 2
+ },
+ {
+  "file": "pause-off-m-02.wav",
+  "voice": "m",
+  "cue": "pause-off",
+  "text": "Пауза снята. Работаем дальше.",
+  "direction": "бодро, по-рабочему",
+  "priority": 2
+ },
+ {
+  "file": "drop-m-01.wav",
+  "voice": "m",
+  "cue": "drop",
+  "text": "Чьё-то окно погасло. Ждём — или ведущий может не ждать.",
+  "direction": "спокойно, без упрёка",
+  "priority": 2
+ },
+ {
+  "file": "tv-lost-m-01.wav",
+  "voice": "m",
+  "cue": "tv-lost",
+  "text": "Связь с домом пропала. Подключаемся.",
+  "direction": "спокойно, держит ситуацию в руках",
+  "priority": 2
+ },
+ {
+  "file": "lobby-open-f-02.wav",
+  "voice": "f",
+  "cue": "lobby-open",
+  "text": "Есть кто дома? Код на экране, телефон в руку.",
+  "direction": "зовёт в пустой двор, весело",
+  "priority": 2
+ },
+ {
+  "file": "lobby-warmup-f-01.wav",
+  "voice": "f",
+  "cue": "lobby-warmup",
+  "text": "Пока ждём остальных — разминка. Голосуйте на телефонах.",
+  "direction": "легко, между делом",
+  "priority": 2
+ },
+ {
+  "file": "case-open-f-04.wav",
+  "voice": "f",
+  "cue": "case-open",
+  "text": "Ещё одно дело. Читаем, не торопимся.",
+  "direction": "спокойно, по-домашнему",
+  "priority": 2
+ },
+ {
+  "file": "case-button-f-01.wav",
+  "voice": "f",
+  "cue": "case-button",
+  "text": "Дочитали? Кнопка «Прочитано» — на телефоне.",
+  "direction": "участливо, без намёка на спешку",
+  "priority": 2
+ },
+ {
+  "file": "case-button-f-02.wav",
+  "voice": "f",
+  "cue": "case-button",
+  "text": "Читайте спокойно. А кто уже всё — нажмите кнопку.",
+  "direction": "мягко; первая фраза — тем, кто читает",
+  "priority": 2
+ },
+ {
+  "file": "cards-open-f-04.wav",
+  "voice": "f",
+  "cue": "cards-open",
+  "text": "Подкидываем карты. Спорщики, готовьтесь.",
+  "direction": "бодро, спорщикам — с сочувствием",
+  "priority": 2
+ },
+ {
+  "file": "speech-first-f-04.wav",
+  "voice": "f",
+  "cue": "speech-first",
+  "text": "Двор, тихо! Первое слово — «за».",
+  "direction": "шикает на двор, потом вполголоса",
+  "priority": 2
+ },
+ {
+  "file": "move-30-f-02.wav",
+  "voice": "f",
+  "cue": "move-30",
+  "text": "Ещё полминуты — и идём дальше.",
+  "direction": "ровно, предупреждает",
+  "priority": 2
+ },
+ {
+  "file": "time-up-f-03.wav",
+  "voice": "f",
+  "cue": "time-up",
+  "text": "Время вышло!",
+  "direction": "звонко, коротко",
+  "priority": 2
+ },
+ {
+  "file": "vote-open-f-04.wav",
+  "voice": "f",
+  "cue": "vote-open",
+  "text": "Спорщики, выдыхайте. Теперь решает двор.",
+  "direction": "тепло, с улыбкой",
+  "priority": 2
+ },
+ {
+  "file": "wait-last-f-03.wav",
+  "voice": "f",
+  "cue": "wait-last",
+  "text": "Кто-то у нас задумался. Имя — на экране.",
+  "direction": "ласково-ехидно",
+  "priority": 2
+ },
+ {
+  "file": "wait-last-f-04.wav",
+  "voice": "f",
+  "cue": "wait-last",
+  "text": "Не торопим. Просто смотрим. Всем двором.",
+  "direction": "три коротких фразы, всё невиннее и невиннее",
+  "priority": 2
+ },
+ {
+  "file": "guess-open-f-02.wav",
+  "voice": "f",
+  "cue": "guess-open",
+  "text": "Вспоминайте, кто за что бился. Угадываем роли.",
+  "direction": "заговорщицки",
+  "priority": 2
+ },
+ {
+  "file": "finale-again-f-01.wav",
+  "voice": "f",
+  "cue": "finale-again",
+  "text": "Ещё партию? Кнопка «Сыграть ещё» — у ведущего.",
+  "direction": "с надеждой, зовёт остаться",
+  "priority": 2
+ },
+ {
+  "file": "drop-f-01.wav",
+  "voice": "f",
+  "cue": "drop",
+  "text": "Кто-то пропал со связи. Проверьте телефоны.",
+  "direction": "заботливо, без тревоги",
+  "priority": 2
+ },
+ {
+  "file": "drop-f-02.wav",
+  "voice": "f",
+  "cue": "drop",
+  "text": "У кого-то погас телефон. Разбудите его.",
+  "direction": "с улыбкой; будят телефон, не человека",
+  "priority": 2
+ },
+ {
+  "file": "tv-lost-f-01.wav",
+  "voice": "f",
+  "cue": "tv-lost",
+  "text": "Ой, связь пропала. Минутку, чиним.",
+  "direction": "по-домашнему, не пугаясь",
+  "priority": 2
+ },
+ {
+  "file": "pause-on-mf-01.wav",
+  "voice": "mf",
+  "cue": "pause-on",
+  "text": "М: Пауза. / Ж: Наконец-то. Кому чаю?",
+  "direction": "он — объявляет, она — уже гремит чашками",
+  "priority": 2
+ },
+ {
+  "file": "remark-unanimous-m-01.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Единогласно. Такого не было с голосования против домофона.",
+  "direction": "с удивлением, которое прячет за важностью",
+  "priority": 2
+ },
+ {
+  "file": "remark-unanimous-m-02.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Судьи заодно. Проверьте, не договорились ли они у лифта.",
+  "direction": "с удивлением, которое прячет за важностью",
+  "priority": 2
+ },
+ {
+  "file": "remark-unanimous-m-03.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Ни одного жетона против. Кот и тот удивился.",
+  "direction": "с удивлением, которое прячет за важностью",
+  "priority": 2
+ },
+ {
+  "file": "remark-unanimous-m-04.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Полное согласие. Запишем в журнал рядом с потопом.",
+  "direction": "с удивлением, которое прячет за важностью",
+  "priority": 2
+ },
+ {
+  "file": "remark-close-m-01.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Перевес в один жетон. Кот воздержался, а мог бы всё решить.",
+  "direction": "как комментатор, который сам переволновался",
+  "priority": 2
+ },
+ {
+  "file": "remark-close-m-02.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Один жетон! В прошлый раз из-за такого делили лавочку.",
+  "direction": "как комментатор, который сам переволновался",
+  "priority": 2
+ },
+ {
+  "file": "remark-close-m-03.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "На волоске. Дворник уже нёс рулетку.",
+  "direction": "как комментатор, который сам переволновался",
+  "priority": 2
+ },
+ {
+  "file": "remark-close-m-04.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Почти поровну. Двор теперь неделю не поздоровается.",
+  "direction": "как комментатор, который сам переволновался",
+  "priority": 2
+ },
+ {
+  "file": "remark-same-m-01.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Суд решил так же. Двору пора выдавать мантии.",
+  "direction": "довольно, с гордостью за двор",
+  "priority": 2
+ },
+ {
+  "file": "remark-same-m-02.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Как в суде, только с семечками.",
+  "direction": "довольно, с гордостью за двор",
+  "priority": 2
+ },
+ {
+  "file": "remark-same-m-03.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Двор и суд заодно. Кто у кого списал, выясняем.",
+  "direction": "довольно, с гордостью за двор",
+  "priority": 2
+ },
+ {
+  "file": "remark-same-m-04.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Совпало с судом. А говорили, на лавочке ничего не понимают.",
+  "direction": "довольно, с гордостью за двор",
+  "priority": 2
+ },
+ {
+  "file": "remark-other-m-01.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Суд решил иначе. Суду виднее, но во двор его не звали.",
+  "direction": "невозмутимо, с лёгкой обидой на суд",
+  "priority": 2
+ },
+ {
+  "file": "remark-other-m-02.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Суд с двором не согласен. Двор готов принять извинения.",
+  "direction": "невозмутимо, с лёгкой обидой на суд",
+  "priority": 2
+ },
+ {
+  "file": "remark-other-m-03.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "В жизни вышло наоборот. Зато у нас с печатью.",
+  "direction": "невозмутимо, с лёгкой обидой на суд",
+  "priority": 2
+ },
+ {
+  "file": "remark-other-m-04.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Суд решил иначе. У судей не было такой лавочки.",
+  "direction": "невозмутимо, с лёгкой обидой на суд",
+  "priority": 2
+ },
+ {
+  "file": "remark-trick-m-01.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Уловка прошла мимо ушей. Уши просьба проверить.",
+  "direction": "укоризненно, но с улыбкой",
+  "priority": 2
+ },
+ {
+  "file": "remark-trick-m-02.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Кто-то слукавил, и почти никто не заметил. Двор краснеет.",
+  "direction": "укоризненно, но с улыбкой",
+  "priority": 2
+ },
+ {
+  "file": "remark-trick-m-03.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Уловка сработала. Даже почтальон поверил.",
+  "direction": "укоризненно, но с улыбкой",
+  "priority": 2
+ },
+ {
+  "file": "remark-caught-m-01.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Уловку раскусили. Во дворе всё слышно.",
+  "direction": "одобрительно, по-хозяйски",
+  "priority": 2
+ },
+ {
+  "file": "remark-caught-m-02.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Не прошло! Бабушки такое ловят на лету.",
+  "direction": "одобрительно, по-хозяйски",
+  "priority": 2
+ },
+ {
+  "file": "remark-caught-m-03.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Уловка поймана и сдана в бюро находок.",
+  "direction": "одобрительно, по-хозяйски",
+  "priority": 2
+ },
+ {
+  "file": "remark-broken-m-01.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Условие сорвано. Управдом всё видел и всё записал.",
+  "direction": "сухо, как запись в журнал",
+  "priority": 2
+ },
+ {
+  "file": "remark-broken-m-02.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Условие было простое. Казалось бы.",
+  "direction": "сухо, как запись в журнал",
+  "priority": 2
+ },
+ {
+  "file": "remark-broken-m-03.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Не удержались от нарушения. Жетон ушёл соседу.",
+  "direction": "сухо, как запись в журнал",
+  "priority": 2
+ },
+ {
+  "file": "remark-plain-m-01.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Решено. Расходимся, но недалеко.",
+  "direction": "буднично, ставит точку",
+  "priority": 2
+ },
+ {
+  "file": "remark-plain-m-02.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Печать стоит, обжаловать негде.",
+  "direction": "буднично, ставит точку",
+  "priority": 2
+ },
+ {
+  "file": "remark-plain-m-03.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Дело закрыто. Кот просит следующее.",
+  "direction": "буднично, ставит точку",
+  "priority": 2
+ },
+ {
+  "file": "remark-plain-m-04.wav",
+  "voice": "m",
+  "cue": "remark",
+  "text": "Постановили. Лавочка довольна наполовину.",
+  "direction": "буднично, ставит точку",
+  "priority": 2
+ }
+]
