@@ -6,6 +6,7 @@
   import Finale from "./Finale.svelte";
   import Sound from "./Sound.svelte";
   import Status from "./Status.svelte";
+  import Story from "./Story.svelte";
   import Stray from "./Stray.svelte";
   import Verdict from "./Verdict.svelte";
   import Window from "./Window.svelte";
@@ -27,6 +28,7 @@
   const sides = ["pro", "con"] as const;
   const seats = $derived(s?.seats ?? []);
   const phase = $derived(table?.phase);
+  const look = $derived(phase === "case" ? "reading" : phase); // .case is the sheet with the case
   const wide = $derived(phase === "guess" || phase === "over");
   const speaker = $derived(phase === "speech" ? table?.speaker : undefined);
   const waits = $derived(phase !== "speech" && phase !== "over");
@@ -42,7 +44,7 @@
   let slow = $state(false);
   $effect(() => {
     slow = false;
-    if (!late || phase === "cards") return; // debaters prepare, nobody hurries them
+    if (!late || phase === "case" || phase === "cards") return; // people read and prepare, nobody hurries them
     const timer = setTimeout(() => (slow = true), 20_000);
     return () => clearTimeout(timer);
   });
@@ -124,7 +126,7 @@
 
 <Status {room} {go} />
 {#if s && room.status !== "gone"}
-  <main class={["tv", (!table || seats.length > 6) && "crowd", table ? phase : "lobby", !table && seats.length >= 3 && "enough"]}>
+  <main class={["tv", (!table || seats.length > 6) && "crowd", table ? look : "lobby", !table && seats.length >= 3 && "enough"]}>
     <div class="bulbs" aria-hidden="true">
       {#each [0, 1, 2] as n (n)}<svg viewBox="0 0 330 26"><path d="M0 0 Q165 26 330 0" />{#each [30, 84, 138, 192, 246, 300] as cx (cx)}<circle {cx} cy={5 + 26 * 2 * (cx / 330) * (1 - cx / 330)} r="5" />{/each}</svg>{/each}
     </div>
@@ -141,7 +143,7 @@
       {#if modifier && director.truth}
         <div class="bubble"><b>{t("itsTrue")}</b><p>{x(modifier.text)}</p></div>
       {/if}
-    {:else}
+    {:else if phase !== "case"}
       <div class={["windows", wide && "broad"]}>
         {#each windows as i, w (w)}{@render person(i, false, w)}{/each}
         {#if director.plane}
@@ -162,7 +164,7 @@
         {/if}
       </div>{/key}
     {:else}
-      <div class={["board", phase]}>
+      <div class={["board", look]}>
         {#if !table}
           <div class="leaf code"><span>{t("scan", location.host)}</span><b>{code.slice(0, 3)} {code.slice(3)}</b><span>{!seats.length ? t("firstLeads") : seats.length < 3 ? t("waitingPlayers") : t("waitHost", seats[s.host].name)}</span></div>
           <div class="leaf qr" role="img" aria-label="QR">{@html qr}</div>
@@ -180,6 +182,13 @@
               <ol><li>{t("h1")}</li><li>{t("h2")}</li><li>{t("h3")}</li><li>{t("h4")}</li></ol>
             </div>
           {/if}
+        {:else if phase === "case"}
+          {#key table.round}
+            <div class="leaf slap" style:--d={0.1}><Story thesis={table.thesis} decision hooks={false} /></div>
+          {/key}
+          <ul class="readers">
+            {#each seats as p, i (p.name)}{const done = $derived(!(table.pending ?? []).includes(i))}<li class={{ done }}>{p.name}{#if done}<small>{t("ready")}</small>{/if}</li>{/each}
+          </ul>
         {:else if phase === "cards"}
           {#key table.round}
             <div class="leaf case slap" style:--d={0.1}>
@@ -189,7 +198,7 @@
             </div>
             {#each sides as side, k (side)}
               <div class={["leaf", "stake", side, "slap"]} style:--d={2 + k * 0.25}>
-                <b>{t(side)}: {table.players[table.debaters[k]]}</b><span>{t("raises", x(table.thesis.values[k]))}</span>
+                <b>{t(side)}: {table.players[table.debaters[k]]}</b><span>{t("raises", x(table.thesis.values[k]))}</span>{#if table.thesis.hooks[k]}<span class="hook">{x(table.thesis.hooks[k])}</span>{/if}
               </div>
             {/each}
           {/key}

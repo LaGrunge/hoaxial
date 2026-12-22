@@ -86,7 +86,7 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .leaf { position: relative; background: var(--leaf); box-shadow: 0.3cqw 0.45cqw 0 var(--shade); padding: 1.2cqw 1.6cqw; }
 .tv .leaf::before { content: ""; position: absolute; left: 50%; top: -0.7cqw; width: 1.5cqw; aspect-ratio: 1; margin-left: -0.75cqw; border-radius: 50%; background: var(--sky); border: 0.2cqw solid var(--ink); }
 
-.board:not(.cards, .speech, .vote, .clues) { grid-template-columns: 1.6fr 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+.board:not(.reading, .cards, .speech, .vote, .clues) { grid-template-columns: 1.6fr 1fr; grid-template-rows: minmax(0, 1fr) auto; }
 .leaf.code { rotate: -1deg; display: flex; flex-direction: column; justify-content: space-evenly; text-align: center; font-size: 1.65cqw; line-height: 1.2; }
 .leaf.code b { font: 800 5.8cqw / 1 var(--display); white-space: nowrap; }
 .leaf.qr { rotate: 1.5deg; padding: 1cqw; display: grid; place-items: center; }
@@ -103,15 +103,37 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .warm .question::after { content: "?"; }
 .tv .warm .result { align-self: flex-start; font: 800 2.3cqw / 1.15 var(--display); background: var(--sky); color: var(--leaf); padding: 0.2em 0.6em 0.3em; rotate: -1deg; }
 
-.board.cards { grid-template-rows: 2.6fr 1fr; }
+/* The whole room reads: one big sheet instead of the windows. */
+.board.reading { left: 3cqw; width: 94cqw; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1.2cqw; }
+.reading .leaf { rotate: -0.3deg; padding: 1.4cqw 2.2cqw; display: grid; align-items: center; }
+.reading .story { grid-template-columns: 38cqw minmax(0, 1fr); gap: 2.4cqw; align-items: center; }
+.reading .story:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
+.reading .words { gap: 1.4cqw; }
+.reading .words p { font-size: 2.05cqw; line-height: 1.33; }
+.reading .long .words { gap: 1.1cqw; }
+.reading .long .words p { font-size: 1.95cqw; line-height: 1.3; }
+.reading .words h2 { font: 800 2.7cqw / 1.1 var(--display); text-wrap: balance; }
+.reading .words small { display: table; font-size: 0.62em; background: var(--lit); padding: 0 0.4em; margin-bottom: 0.3em; rotate: -1.5deg; }
+.readers { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 1cqw; min-width: 0; }
+.readers li { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.5cqw; font-weight: 800; color: var(--leaf); padding: 0.3cqw 1cqw; border: 0.2cqw dashed color-mix(in oklch, var(--leaf), transparent 45%); }
+.readers .done { background: var(--lit); color: var(--ink); border: 0.2cqw solid var(--ink); }
+.readers small { font: 800 0.8em var(--display); margin-left: 0.5em; }
+
+/* Everybody has just read the story: here the decision and the two sides matter. */
+.board.cards { grid-template-rows: 1.5fr 1.35fr; }
+.cards .case p { font-size: 1.7cqw; line-height: 1.28; }
+.cards .case h2 { font-size: 3.7cqw; }
+.cards .case .label { font-size: 2cqw; }
+.cards .case { gap: 0.8cqw; padding-block: 1cqw; }
 .case { grid-column: 1 / 3; rotate: -0.8deg; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.2cqw; padding: 1.6cqw 2.4cqw; }
 .case p { font-size: 2.1cqw; line-height: 1.32; }
 .case h2 { font: 800 4.5cqw / 1.05 var(--display); text-wrap: balance; }
 .mini .verdict { font: 800 1.9cqw / 1.2 var(--display); margin-top: 0.3cqw; }
 .label, .mini b { font-family: var(--display); font-weight: 800; background: var(--lit); padding: 0 0.4em; }
 .label { font-size: 2.6cqw; rotate: -2deg; }
-.stake { min-width: 0; display: flex; flex-direction: column; justify-content: center; font-size: 1.8cqw; rotate: -1.2deg; }
+.stake { min-width: 0; line-height: 1.25; display: flex; flex-direction: column; justify-content: center; font-size: 1.8cqw; rotate: -1.2deg; }
 .stake.con { rotate: 1deg; }
+.stake .hook { font-size: 1.6cqw; line-height: 1.27; margin-top: 0.7cqw; padding: 0; background: none; }
 .stake b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 2.3cqw / 1.15 var(--display); }
 
 .board.speech { grid-template-rows: auto minmax(0, 1fr) auto; }

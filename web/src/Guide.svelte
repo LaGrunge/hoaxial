@@ -9,7 +9,7 @@
   const side = $derived(table.debaters.indexOf(me.you));
   // Your move looks different from waiting: people miss a quiet change of the heading.
   const mine = $derived((table.pending ?? []).includes(me.you));
-  const steps = ["cards", "speech", "vote", "clues"] as const;
+  const steps = ["case", "cards", "speech", "vote", "clues"] as const;
   const now = $derived(steps.indexOf(table.phase as (typeof steps)[number]));
   const names = (who: number[]) => who.map((p) => table.players[p]).join(", ");
 
@@ -30,6 +30,7 @@
       const next = table.phase === "cards" ? t("n_cards", speaker) : t((table.phase === "clues" && last ? "n_last" : `n_${table.phase}`) as Key);
       return [t("g_done"), `${t("waitingFor", names(pending))}. ${next}`];
     }
+    if (table.phase === "case") return [t("g_case"), side < 0 ? t("g_caseJudge", names(table.debaters)) : t("g_caseDebater", x(side === 0 ? table.thesis.text : table.thesis.against))];
     if (table.phase === "cards") return [t("g_cards"), t(side < 0 ? "g_cardsJudge" : "g_cardsDebater")];
     if (table.phase === "vote") return side < 0 ? [t("g_vote"), t("g_voteHow")] : [t("g_judged"), t("g_judgedHow")];
     if (table.phase === "clues") {

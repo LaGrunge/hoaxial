@@ -48,6 +48,15 @@ input:not([type="radio"], [type="checkbox"]), select { background: var(--leaf); 
 
 .narrow .leaf, .error, .sent { background: var(--leaf); border: 0; border-radius: 3px; box-shadow: 3px 4px 0 var(--shade); padding: 0.8rem 1rem; }
 .leaf.thesis { rotate: -0.7deg; display: grid; gap: 0.5rem; }
+.story { display: grid; gap: 0.7rem; }
+.story img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 3px; }
+.words { display: grid; gap: 0.6rem; }
+.hook { padding: 0.4rem 0.7rem; }
+.hook b { font-family: var(--display); }
+.hook b::after { content: ":"; }
+.hook.pro { background: var(--lit); }
+.hook.con { background: var(--sky); color: var(--leaf); }
+.whole summary { text-decoration: underline; text-underline-offset: 0.2em; }
 .leaf.trick { display: grid; gap: 0.5rem; }
 .leaf.thesis small { justify-self: start; display: table; background: var(--lit); padding: 0 0.4em; font-weight: 800; }
 .error { border-left: 8px solid var(--ink); font-weight: 800; }
@@ -82,7 +91,7 @@ header .me b { overflow: hidden; text-overflow: ellipsis; }
 .mine .steps [aria-current] { border-color: var(--ink); color: var(--ink); font-weight: 800; }
 .mine .duty.pro { background: var(--leaf); }
 .mine .duty.con { outline: 0; }
-.steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; margin: 0 0 0.2rem; padding: 0; font-size: 0.82rem; font-weight: 700; text-align: center; }
+.steps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.3rem; margin: 0 0 0.2rem; padding: 0; font-size: 0.82rem; font-weight: 700; text-align: center; }
 .steps li { border-top: 5px solid color-mix(in oklch, var(--leaf), transparent 65%); padding-top: 0.2rem; }
 .steps .past { border-color: var(--leaf); }
 .steps [aria-current] { border-color: var(--lit); color: var(--lit); }

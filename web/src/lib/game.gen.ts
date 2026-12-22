@@ -49,6 +49,9 @@ export interface Thesis {
   text: string;
   against: string; // what is resolved if the thesis fails
   values: string[]; // indexed by Side
+  details: string; // the whole story, read before the debate
+  hooks: string[]; // a circumstance that helps each side, indexed by Side
+  art: string; // the name of the illustration
 }
 
 //////////
@@ -72,6 +75,7 @@ export const Con: Side = 1;
  * Phase tells what the table is waiting for.
  */
 export type Phase = string;
+export const PhaseCase: Phase = "case"; // everybody reads the case
 export const PhaseCards: Phase = "cards"; // everybody plays one card or passes
 export const PhaseSpeech: Phase = "speech"; // one debater talks
 export const PhaseVote: Phase = "vote"; // judges vote, everybody may name a fallacy

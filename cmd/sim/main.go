@@ -72,6 +72,8 @@ func play(players int, seed uint64) game.Final {
 		for _, p := range g.Pending() {
 			v := g.Player(p)
 			switch g.Phase() {
+			case game.PhaseCase:
+				must(g.Ready(p))
 			case game.PhaseCards:
 				playCard(g, rng, p, v)
 			case game.PhaseSpeech:

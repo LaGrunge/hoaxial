@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<path fill="oklch(.52 .07 235)" d="M0 0H400V300H0Z"/><path fill="oklch(.4 .07 240)" d="M0 236H400V300H0Z"/>
+<path d="M20 34H60M84 34H124M0 60H40M286 24H326M350 24H400M310 50H350" stroke="oklch(.58 .07 235)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill="oklch(.38 .07 240)" d="M160 22H262V112H160Z"/><path fill="oklch(.9 .14 92)" d="M168 30H254V104H168Z"/>
+<path d="M185 28V106M202 28V106M219 28V106M236 28V106M166 67H256" stroke="oklch(.2 .05 290)" stroke-width="6"/>
+<path fill="oklch(.36 .08 40)" d="M0 196H168V210H0Z"/><path fill="oklch(.97 .012 100)" d="M0 184H166V197H0Z"/><path fill="oklch(.36 .08 40)" d="M144 208H156V262H144Z M14 208H26V262H14Z"/>
+<path fill="oklch(.68 .15 50)" d="M94 188Q88 126 104 112Q130 102 142 126Q152 156 146 188Z"/>
+<path d="M126 174L74 132L62 176" stroke="oklch(.6 .15 48)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path fill="oklch(.84 .07 60)" d="M52 170H76V186H36Q36 178 52 176Z"/>
+<path d="M124 130L104 158L72 150" stroke="oklch(.75 .14 55)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="68" cy="149" r="9" fill="oklch(.84 .07 60)"/>
+<path fill="oklch(.84 .07 60)" d="M100 94H120V118H100Z"/><circle cx="106" cy="82" r="23" fill="oklch(.84 .07 60)"/>
+<path fill="oklch(.36 .08 40)" d="M84 74Q88 52 112 54Q138 58 134 92Q130 108 116 106Q120 84 108 74Q96 78 84 74Z"/><circle cx="138" cy="68" r="12" fill="oklch(.36 .08 40)"/>
+<path d="M88 86q4 3 7 0" stroke="oklch(.2 .05 290)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path fill="oklch(.45 .1 38)" d="M182 202H278V213H182Z M192 212H203V272H192Z M257 212H268V272H257Z"/>
+<path fill="oklch(.97 .012 100)" d="M196 172H250Q248 200 232 202H214Q198 200 196 172Z"/><path fill="oklch(.55 .19 28)" d="M200 172Q222 162 246 172Z"/>
+<path fill="oklch(.75 .11 70)" d="M248 202Q246 186 262 186T276 202Z"/>
+<path d="M212 158q-6-8 0-15t0-15M232 158q-6-8 0-15t0-15" stroke="oklch(.97 .012 100)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M322 240V276M350 240V276" stroke="oklch(.3 .1 290)" stroke-width="17"/><path fill="oklch(.2 .05 290)" d="M304 284Q306 270 322 272H332V284Z M340 284V272H352Q366 272 368 284Z"/>
+<path fill="oklch(.97 .012 100)" d="M296 252V152Q298 122 336 120Q376 122 378 152V252Z"/><path fill="oklch(.58 .12 250)" d="M322 121H350L336 152Z"/>
+<path d="M336 152V252" stroke="oklch(.88 .02 100)" stroke-width="4"/><path d="M318 124Q314 158 328 162M354 124Q358 150 350 164" stroke="oklch(.2 .05 290)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="328" cy="165" r="6" fill="oklch(.2 .05 290)"/>
+<path d="M368 152V210M306 152V202" stroke="oklch(.88 .02 100)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><circle cx="306" cy="212" r="9" fill="oklch(.5 .08 45)"/><circle cx="368" cy="218" r="9" fill="oklch(.5 .08 45)"/>
+<path fill="oklch(.5 .08 45)" d="M326 104H346V124Q336 132 326 124Z"/><circle cx="336" cy="88" r="24" fill="oklch(.5 .08 45)"/>
+<path fill="oklch(.2 .05 290)" d="M312 86Q308 60 336 60Q366 60 360 88Q354 76 336 76Q320 76 312 86Z"/>
+<circle cx="326" cy="92" r="3" fill="oklch(.2 .05 290)"/><circle cx="342" cy="92" r="3" fill="oklch(.2 .05 290)"/><path d="M328 104h11" stroke="oklch(.2 .05 290)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M356 226V218Q368 208 380 218V226" stroke="oklch(.36 .08 40)" stroke-width="5" fill="none"/><path fill="oklch(.45 .1 38)" d="M344 226H394V260H344Z"/><path fill="oklch(.97 .012 100)" d="M365 234H373V239H378V247H373V252H365V247H360V239H365Z"/>
+<path fill="oklch(.88 .02 100)" d="M214 284Q216 266 234 268Q248 270 250 284Z"/><circle cx="220" cy="268" r="6" fill="oklch(.88 .02 100)"/><circle cx="216" cy="277" r="1.8" fill="oklch(.2 .05 290)"/><path d="M249 282q16 4 20-8" stroke="oklch(.88 .02 100)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

@@ -52,6 +52,10 @@ check('дела: в каждой паре герой бывает на обеи�
 check('дела: названия не повторяются', len({c['name'] for c in C['cases']}) == len(C['cases']))
 long = [c['name'] for c in C['cases'] if len(c['story']) > 100 or len(c['outcome']) > 65 or max(len(c['acquit'][0]), len(c['condemn'][0])) > 40]
 check('дела: тексты помещаются на экран', not long, long)
+long = [c['name'] for c in C['cases'] if not 200 <= len(c['details']) <= 400 or len(c['hooks']) != 2 or not all(20 <= len(h) <= 120 for h in c['hooks'])]
+check('дела: у каждого есть подробности и по зацепке для сторон', not long, long)
+drawn = {p.stem for p in (Path(__file__).parent.parent / 'web/src/art').glob('*.svg')}
+check('дела: у каждого свой рисунок', {c['art'] for c in C['cases']} == drawn and len(drawn) == len(C['cases']))
 
 # Карты
 f, m, k = C['facts'], C['modifiers'], C['complications']
@@ -79,9 +83,9 @@ check('тезисы и модификаторы не заставляют нар
 # Перевод: каждый текст карты есть в en.json и помещается на те же места
 E = json.loads(Path(__file__).with_name('en.json').read_text(encoding='utf-8'))
 need = {*OPP, *ROLES, *texts, *names.values(), *C['tricks'], *C['tricks'].values(),
-        *(t for c in C['cases'] for t in (c['hero'], c['story'], c['outcome'], c['acquit'][0], c['condemn'][0]))}
+        *(t for c in C['cases'] for t in (c['hero'], c['story'], c['details'], *c['hooks'], c['outcome'], c['acquit'][0], c['condemn'][0]))}
 check('перевод: есть всё и ничего лишнего', need == set(E), sorted(need ^ set(E))[:5])
-long = [E.get(t, '') for c in C['cases'] for t, n in ((c['story'], 100), (c['outcome'], 65), (c['acquit'][0], 40), (c['condemn'][0], 40)) if len(E.get(t, '')) > n]
+long = [E.get(t, '') for c in C['cases'] for t, n in ((c['details'], 440), (c['hooks'][0], 132), (c['hooks'][1], 132), (c['story'], 100), (c['outcome'], 65), (c['acquit'][0], 40), (c['condemn'][0], 40)) if len(E.get(t, '')) > n]
 check('перевод: тексты помещаются на экран', not long, long)
 banned = [E[x] for x in said if x in E and (set(re.findall(r'\w+', E[x].lower())) & {'all', 'always', 'never', 'fair', 'unfair', 'think', 'believe'} or '?' in E[x])]
 check('перевод: тезисы и модификаторы не нарушают запрет', not banned, banned)

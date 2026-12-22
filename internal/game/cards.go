@@ -52,6 +52,9 @@ type Thesis struct {
 	Text    string    `json:"text"`
 	Against string    `json:"against"` // what is resolved if the thesis fails
 	Values  [2]string `json:"values"`  // indexed by Side
+	Details string    `json:"details"` // the whole story, read before the debate
+	Hooks   [2]string `json:"hooks"`   // a circumstance that helps each side, indexed by Side
+	Art     string    `json:"art"`     // the name of the illustration
 	outcome string
 	court   *Side // the side that won in real life, nil if neither
 	acquits bool  // the hero gains from the thesis
@@ -63,16 +66,23 @@ type caseCard struct {
 	Acquit  [2]string `json:"acquit"`
 	Condemn [2]string `json:"condemn"`
 	Story   string    `json:"story"`
+	Details string    `json:"details"`
+	Hooks   [2]string `json:"hooks"` // for the hero, against the hero
+	Art     string    `json:"art"`
 	Outcome string    `json:"outcome"`
 	Court   string    `json:"court"` // acquit, condemn or empty
 }
 
 func (c caseCard) thesis(condemn bool) Thesis {
-	pro, con := c.Acquit, c.Condemn
+	pro, con, hooks := c.Acquit, c.Condemn, c.Hooks
 	if condemn {
 		pro, con = con, pro
+		hooks[Pro], hooks[Con] = hooks[Con], hooks[Pro]
 	}
-	t := Thesis{c.Name, c.Story, c.Hero, pro[0], con[0], [2]string{pro[1], con[1]}, c.Outcome, nil, !condemn}
+	t := Thesis{
+		Case: c.Name, Story: c.Story, Hero: c.Hero, Text: pro[0], Against: con[0], Values: [2]string{pro[1], con[1]},
+		Details: c.Details, Hooks: hooks, Art: c.Art, outcome: c.Outcome, acquits: !condemn,
+	}
 	if c.Court != "" {
 		court := sideIf((c.Court == "condemn") == condemn)
 		t.court = &court

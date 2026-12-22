@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<path fill="oklch(.86 .09 95)" d="M0 0H400V300H0Z"/>
+<path fill="oklch(.7 .13 140)" d="M0 206Q200 178 400 200V300H0Z"/>
+<path fill="oklch(.58 .16 30)" d="M250 100H400V214H250Z"/><path fill="oklch(.4 .1 20)" d="M240 88H400V104H240Z"/>
+<path fill="oklch(.58 .16 30)" d="M304 50H356V96H304Z"/><path fill="oklch(.4 .1 20)" d="M296 54L330 18L364 54Z"/><circle cx="330" cy="72" r="14" fill="oklch(.97 .012 100)"/><path d="M330 63V72L337 76" fill="none" stroke="oklch(.2 .05 290)" stroke-width="3" stroke-linecap="round"/>
+<path fill="oklch(.9 .14 92)" d="M262 118H290V146H262Z M262 162H290V190H262Z M372 118H400V146H372Z M372 162H400V190H372Z"/><path d="M276 118V190M262 132H290M262 176H290M386 118V190M372 132H400M372 176H400" stroke="oklch(.4 .1 20)" stroke-width="3"/>
+<path fill="oklch(.97 .012 100)" d="M112 44Q116 28 134 32Q144 16 162 28Q180 26 180 44Z M306 216V150Q306 126 330 126T354 150V216Z"/><path fill="oklch(.5 .1 200)" d="M313 216V152Q313 133 330 133T347 152V216Z"/><path d="M330 133V216" stroke="oklch(.97 .012 100)" stroke-width="3"/>
+<path fill="oklch(.93 .06 95)" d="M296 216H364L400 300H236Z"/>
+<path fill="oklch(.62 .1 235)" d="M14 116H122V226H14Z"/><path fill="oklch(.3 .1 290)" d="M0 122L68 62L136 122Z M92 62H108V96H92Z"/>
+<path fill="oklch(.97 .012 100)" d="M36 136H100V194H36Z"/><path fill="oklch(.3 .1 290)" d="M42 142H94V188H42Z"/>
+<path fill="oklch(.5 .1 150)" d="M48 188Q48 172 66 172T84 188Z"/><circle cx="66" cy="162" r="14" fill="oklch(.84 .07 60)"/><path fill="oklch(.97 .012 100)" d="M52 160Q48 148 56 150Q53 158 54 164Z M80 160Q84 148 76 150Q79 158 78 164Z M57 167Q66 162 75 167Q66 174 57 167Z"/>
+<path d="M82 184L94 164" stroke="oklch(.5 .1 150)" stroke-width="8" stroke-linecap="round"/><circle cx="95" cy="161" r="6" fill="oklch(.84 .07 60)"/><path fill="oklch(.97 .012 100)" d="M30 188H106V198H30Z"/>
+<path d="M34 280V236" stroke="oklch(.45 .1 38)" stroke-width="8"/><path fill="oklch(.58 .19 28)" d="M10 240V222Q10 206 26 206H54Q66 208 66 222V240Z"/><path fill="oklch(.97 .012 100)" d="M24 212L58 200L62 214L30 226Z"/><path fill="oklch(.45 .16 26)" d="M10 240V222Q10 206 24 206T38 222V240Z"/>
+<path d="M176 262V288M198 262V288" stroke="oklch(.6 .09 50)" stroke-width="10"/><path fill="oklch(.2 .05 290)" d="M166 284H182V294H162Z M194 284H210V294H190Z"/>
+<path fill="oklch(.5 .15 330)" d="M166 140Q168 122 187 122T208 140L222 266H152Z"/>
+<path d="M170 142L146 184L136 208M204 142L232 178L242 202" fill="none" stroke="oklch(.5 .15 330)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+<path fill="oklch(.2 .05 290)" d="M162 96Q160 62 188 62T216 96Q218 122 208 128H168Q158 122 162 96Z"/><path fill="oklch(.6 .09 50)" d="M179 108H197V126Q188 134 179 126Z"/><circle cx="188" cy="94" r="20" fill="oklch(.6 .09 50)"/><path fill="oklch(.2 .05 290)" d="M167 92Q168 70 188 70T209 92Q196 90 186 80Q180 90 167 92Z"/>
+<path d="M104 262V286M122 262V286M252 262V286M272 262V286" stroke="oklch(.6 .09 50)" stroke-width="8"/><path fill="oklch(.97 .012 100)" d="M96 282H109V292H93Z M118 282H130V292H115Z M244 282H257V292H241Z M268 282H281V292H265Z"/>
+<path fill="oklch(.72 .17 55)" d="M86 214Q86 204 94 204H134Q142 204 142 214V248H86Z"/><path fill="oklch(.55 .12 200)" d="M98 208Q100 200 113 200T128 208L138 266H88Z"/>
+<circle cx="113" cy="182" r="18" fill="oklch(.6 .09 50)"/><path fill="oklch(.2 .05 290)" d="M94 182Q94 160 113 160T132 182Q120 178 113 170Q106 178 94 182Z"/><circle cx="91" cy="176" r="8" fill="oklch(.2 .05 290)"/><circle cx="135" cy="176" r="8" fill="oklch(.2 .05 290)"/>
+<path d="M126 212L137 212" stroke="oklch(.55 .12 200)" stroke-width="10" stroke-linecap="round"/><circle cx="139" cy="211" r="7" fill="oklch(.6 .09 50)"/>
+<path fill="oklch(.55 .12 200)" d="M234 208Q234 198 242 198H284Q292 198 292 208V242H234Z"/><path fill="oklch(.72 .17 55)" d="M248 200Q250 192 263 192T278 200L288 266H238Z"/>
+<circle cx="263" cy="173" r="18" fill="oklch(.6 .09 50)"/><path fill="oklch(.2 .05 290)" d="M244 176Q242 150 263 150T282 176L286 194Q276 192 276 172Q264 172 258 164Q254 172 250 172Q250 192 240 194Z"/>
+<path d="M252 205L244 206" stroke="oklch(.72 .17 55)" stroke-width="10" stroke-linecap="round"/><circle cx="241" cy="206" r="7" fill="oklch(.6 .09 50)"/>
+<path d="M61 160v.1M71 160v.1M181 96v.1M196 96v.1M107 184v.1M119 184v.1M257 176v.1M269 176v.1" stroke="oklch(.2 .05 290)" stroke-width="5" stroke-linecap="round"/><path d="M182 104q6 4 12 0M108 191q5 4 10 0M258 183q5 4 10 0" fill="none" stroke="oklch(.2 .05 290)" stroke-width="2.400" stroke-linecap="round"/>
+</svg>

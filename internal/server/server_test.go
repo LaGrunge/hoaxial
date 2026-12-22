@@ -199,6 +199,7 @@ func playPhone(s *screen, you int) error {
 		}
 		acted = now
 		move := map[game.Phase]Move{
+			game.PhaseCase:   {Type: "ready"},
 			game.PhaseCards:  {Type: "play"}, // the first card is a fact at the start
 			game.PhaseSpeech: {Type: "end"},
 			game.PhaseVote:   {Type: "vote", Ballot: game.Ballot{Verdict: 2, Speech: 1}},
@@ -224,10 +225,10 @@ func TestReconnectKeepsTheSeat(t *testing.T) {
 	host := dial(t, url, code, tokens[0])
 	phone := dial(t, url, code, tokens[1])
 	host.send(Move{Type: "start"})
-	before := phone.until("the hand", inPhase(game.PhaseCards))
+	before := phone.until("the hand", inPhase(game.PhaseCase))
 	_ = phone.conn.CloseNow()
 	tv.until("the player to go offline", func(m message) bool { return m.Table != nil && !m.Seats[1].Online })
-	after := dial(t, url, code, tokens[1]).until("the hand again", inPhase(game.PhaseCards))
+	after := dial(t, url, code, tokens[1]).until("the hand again", inPhase(game.PhaseCase))
 	if *after.You != 1 || after.Player.Role.Name != before.Player.Role.Name || fmt.Sprint(after.Player.Hand) != fmt.Sprint(before.Player.Hand) {
 		t.Fatal("the seat has changed")
 	}
@@ -523,7 +524,7 @@ func TestClockFinishesAnAbandonedMatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	for end := time.Now().Add(10 * time.Second); phase(r) != game.PhaseOver; time.Sleep(5 * ms) {
-		if phase(r) == game.PhaseCards { // no clock here, the host goes on
+		if p := phase(r); p == game.PhaseCase || p == game.PhaseCards { // no clock here, the host goes on
 			_ = r.Do(tokens[0], Move{Type: "skip"})
 		}
 		if time.Now().After(end) {
@@ -536,7 +537,7 @@ func TestPauseStopsTheClock(t *testing.T) {
 	short := 60 * time.Millisecond
 	r, tokens := room(t, 3, Timings{Move: short, Speech: short, Reply: short})
 	do := func(m Move) error { return r.Do(tokens[0], m) }
-	if err := errors.Join(do(Move{Type: "start"}), do(Move{Type: "skip"}), do(Move{Type: "pause", On: true})); err != nil {
+	if err := errors.Join(do(Move{Type: "start"}), do(Move{Type: "skip"}), do(Move{Type: "skip"}), do(Move{Type: "pause", On: true})); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(3 * short)
@@ -556,12 +557,19 @@ func TestPauseStopsTheClock(t *testing.T) {
 	}
 }
 
-func TestCardsAreNotHurried(t *testing.T) {
+func TestReadingAndCardsAreNotHurried(t *testing.T) {
 	short := 20 * time.Millisecond
 	r, tokens := room(t, 3, Timings{Move: short, Speech: time.Hour, Reply: time.Minute})
 	do := func(m Move) error { return r.Do(tokens[0], m) }
 	// A pause must not start a clock either.
 	if err := errors.Join(do(Move{Type: "start"}), do(Move{Type: "pause", On: true}), do(Move{Type: "pause"})); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(5 * short)
+	if s, _ := r.State(""); s.Table.Phase != game.PhaseCase || !s.Untimed {
+		t.Fatalf("%+v", s)
+	}
+	if err := do(Move{Type: "skip"}); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(5 * short)
@@ -583,7 +591,7 @@ func TestCardsAreNotHurried(t *testing.T) {
 func TestTimeoutKeepsMarkedFacts(t *testing.T) {
 	r, tokens := room(t, 3, DefaultTimings)
 	for _, token := range []string{tokens[0]} {
-		if err := errors.Join(r.Do(token, Move{Type: "start"}), r.Do(token, Move{Type: "skip"})); err != nil {
+		if err := errors.Join(r.Do(token, Move{Type: "start"}), r.Do(token, Move{Type: "skip"}), r.Do(token, Move{Type: "skip"})); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -692,7 +700,7 @@ func TestLeavingAfterTheFinale(t *testing.T) {
 		t.Fatalf("left in the middle of the match: %v", err)
 	}
 	for end := time.Now().Add(10 * time.Second); phase(r) != game.PhaseOver; time.Sleep(ms) {
-		if phase(r) == game.PhaseCards {
+		if p := phase(r); p == game.PhaseCase || p == game.PhaseCards {
 			_ = do(0, "skip")
 		}
 		if time.Now().After(end) {

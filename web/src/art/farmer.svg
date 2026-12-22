@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<path fill="oklch(.3 .07 250)" d="M0 0H400V300H0Z"/>
+<circle cx="340" cy="56" r="26" fill="oklch(.97 .012 100)"/><g fill="oklch(.97 .012 100)"><circle cx="30" cy="40" r="2.600"/><circle cx="270" cy="34" r="2.600"/><circle cx="298" cy="104" r="2.400"/><circle cx="236" cy="22" r="2.400"/><circle cx="82" cy="24" r="2.400"/></g>
+<path fill="oklch(.36 .08 190)" d="M0 196Q200 160 400 186V300H0Z"/>
+<path d="M352 210V120M352 160L380 130M352 144L328 118M380 130V108M328 118V100" fill="none" stroke="oklch(.2 .04 250)" stroke-width="8" stroke-linecap="round"/>
+<path fill="oklch(.3 .07 195)" d="M0 232Q200 206 400 230V300H0Z"/>
+<path fill="oklch(.5 .11 28)" d="M182 40H208V90H182Z"/>
+<path fill="oklch(.58 .06 60)" d="M42 116H252V236H42Z"/><path d="M42 140H252M42 164H252M42 188H252M42 212H252" stroke="oklch(.5 .06 58)" stroke-width="4"/>
+<path fill="oklch(.38 .1 25)" d="M22 124L70 52H224L272 124Z"/>
+<path fill="oklch(.97 .012 100)" d="M62 142H124V204H62Z"/><path fill="oklch(.9 .14 92)" d="M68 148H118V198H68Z"/><path fill="oklch(.78 .07 215)" d="M68 148H118V176L106 170L108 158L94 164L84 154L82 170L68 166Z M68 198V180L80 186L88 198Z M118 198H100L108 188L118 190Z"/>
+<path fill="oklch(.97 .012 100)" d="M154 138H214V236H154Z"/><path fill="oklch(.9 .14 92)" d="M160 144H208V236H160Z"/><path fill="oklch(.5 .13 28)" d="M208 144L240 152V246L208 236Z"/><circle cx="234" cy="200" r="3.500" fill="oklch(.9 .14 92)"/>
+<path fill="oklch(.62 .1 110)" d="M160 236H208L286 300H142Z"/>
+<path fill="oklch(.2 .05 290)" d="M166 164Q168 160 174 160Q174 148 184 148T194 160Q200 160 202 164H194Q194 174 188 175Q200 178 201 192V214H194V238H186V216H182V238H174V214H168V192Q168 178 180 175Q174 174 174 164Z"/><path d="M203 172L205 212" stroke="oklch(.2 .05 290)" stroke-width="4" stroke-linecap="round"/><path fill="oklch(.45 .1 38)" d="M202 206H208L213 238H203Z"/>
+<path fill="oklch(.9 .14 92)" d="M318 254L400 226V282Z" opacity=".55"/>
+<path fill="oklch(.58 .2 27)" d="M264 250L300 246L304 262L268 266Z"/><path fill="oklch(.72 .03 260)" d="M298 243L316 238L322 266L302 265Z"/>
+</svg>

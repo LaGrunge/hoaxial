@@ -70,7 +70,7 @@ func (g *Game) Table() TableView {
 		Agreed:    g.agreed,
 		Compared:  g.compared,
 	}
-	if g.phase.name != PhaseCards {
+	if !g.preparing() {
 		for i, c := range g.table {
 			if c.Kind != Modifier || g.revealed[c.side] {
 				v.Cards = append(v.Cards, TableCard{i, c.Card, c.side, c.author == fromDeck})
@@ -139,7 +139,7 @@ func (g *Game) Player(p int) PlayerView {
 		known[s] = []string{g.slot().thesis.Values[s]}
 	}
 	side, debater := g.sideOf(p)
-	if g.phase.name != PhaseCards {
+	if !g.preparing() {
 		v.Returned = slices.Clone(g.returned[p])
 		if debater {
 			v.Trick = g.tricks[side]
@@ -157,7 +157,7 @@ func (g *Game) Player(p int) PlayerView {
 			}
 		}
 	}
-	if i := slices.IndexFunc(g.table, func(c tableCard) bool { return c.author == p }); i >= 0 && g.phase.name != PhaseCards {
+	if i := slices.IndexFunc(g.table, func(c tableCard) bool { return c.author == p }); i >= 0 && !g.preparing() {
 		v.Mine = &i
 		if c := g.table[i]; g.phase.name == PhaseClues && c.Kind == Fact && g.slot().debaters[c.side] != p {
 			v.Heard = &c.used

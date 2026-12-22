@@ -25,7 +25,7 @@
 
   $effect(() => {
     const quiet = phase === "speech" || room.state?.paused || room.status !== "online";
-    setMood(quiet ? "off" : phase === "vote" || phase === "guess" || phase === "cards" ? "think" : "yard");
+    setMood(quiet ? "off" : phase === "vote" || phase === "guess" || phase === "case" || phase === "cards" ? "think" : "yard");
   });
 
   // The first track differs from room to room.
@@ -71,7 +71,9 @@
     oldScene = scene;
     if (!start || !table || fresh) return;
     const land = once ? 0 : k === 1 ? 1 : 0.5; // how long a thing flies before it is heard
-    if (phase === "cards") {
+    if (phase === "case") {
+      play((b, at) => b.paper(at), 0.1 * k + 0.25 * land);
+    } else if (phase === "cards") {
       for (const d of once ? [0] : [0.1, 2, 2.25]) play((b, at) => b.paper(at), d * k + 0.25 * land);
     } else if (phase === "speech") {
       play((b, at) => b.glass(at));

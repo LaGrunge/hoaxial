@@ -34,6 +34,8 @@ func ptr[T any](v T) *T { return &v }
 // randomMove plays a random, not always legal move for a pending player.
 func randomMove(g *Game, rng *rand.Rand, p int) error {
 	switch g.Phase() {
+	case PhaseCase:
+		return g.Ready(p)
 	case PhaseCards:
 		if rng.IntN(6) == 0 {
 			return g.Pass(p)
@@ -292,6 +294,14 @@ func TestTimeoutAlwaysFinishesTheMatch(t *testing.T) {
 
 func TestMovesOutOfTurn(t *testing.T) {
 	g := newGame(t, 4, 1)
+	if err := g.Pass(0); !errors.Is(err, ErrPhase) {
+		t.Fatal("a card before the case is read", err)
+	}
+	must(t, g.Ready(0))
+	if err := g.Ready(0); !errors.Is(err, ErrPlayer) || g.Phase() != PhaseCase {
+		t.Fatal(err)
+	}
+	g.Timeout()
 	if err := g.Vote(0, Ballot{}); !errors.Is(err, ErrPhase) {
 		t.Fatal(err)
 	}
@@ -462,6 +472,7 @@ func TestBrokenComplicationPaysTheOpponent(t *testing.T) {
 
 func TestModifierRules(t *testing.T) {
 	g := newGame(t, 6, 1)
+	g.Timeout() // the case is read
 	v := g.slot().thesis.Values
 	g.hands[0] = []Card{{Modifier, "", "same", v[Pro]}}
 	if err := g.PlayCard(0, 0, Pro); !errors.Is(err, ErrInvalid) {
@@ -538,7 +549,7 @@ func TestClues(t *testing.T) {
 		t.Fatal("a clue must be paid for and stay private")
 	}
 	g.Timeout()
-	if v := g.Table(); v.Phase != PhaseCards {
+	if v := g.Table(); v.Phase != PhaseCase {
 		t.Fatalf("phase %s", v.Phase)
 	}
 }

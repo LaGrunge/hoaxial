@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<path fill="oklch(.38 .07 225)" d="M0 0H400V300H0Z"/>
+<path fill="oklch(.52 .08 215)" d="M176 62H224L352 300H48Z"/>
+<path fill="oklch(.3 .06 230)" d="M0 256H400V300H0Z"/>
+<path d="M200 0V36" stroke="oklch(.2 .05 290)" stroke-width="5"/><path fill="oklch(.2 .05 290)" d="M192 30H208L238 64H162Z"/><path fill="oklch(.9 .14 92)" d="M180 64H220Q214 78 200 78T180 64Z"/>
+<circle cx="336" cy="48" r="25" fill="oklch(.2 .05 290)"/><circle cx="336" cy="48" r="19" fill="oklch(.97 .012 100)"/><path d="M336 48V35M336 48L346 54" stroke="oklch(.2 .05 290)" stroke-width="4" stroke-linecap="round"/>
+<path fill="oklch(.2 .05 290)" d="M340 140H378V284H366V240H340Z"/>
+<path fill="oklch(.62 .1 60)" d="M272 230V174Q276 140 312 140T354 174V230Z"/>
+<path fill="oklch(.6 .09 50)" d="M300 126H322V146Q311 154 300 146Z"/><circle cx="306" cy="112" r="24" fill="oklch(.6 .09 50)"/><path fill="oklch(.2 .05 290)" d="M282 104Q282 84 308 84T332 112Q332 122 326 128Q322 108 306 104Q292 100 282 104Z"/>
+<path d="M286 174L326 200M340 172L296 202" stroke="oklch(.52 .1 58)" stroke-width="20" stroke-linecap="round"/><circle cx="330" cy="202" r="9" fill="oklch(.6 .09 50)"/><circle cx="288" cy="205" r="9" fill="oklch(.6 .09 50)"/>
+<path fill="oklch(.42 .12 262)" d="M40 300V148Q46 104 84 102Q122 106 126 150V300Z"/>
+<path fill="oklch(.84 .07 60)" d="M80 88H102V108Q92 116 80 108Z"/><circle cx="94" cy="74" r="25" fill="oklch(.84 .07 60)"/><path fill="oklch(.3 .1 290)" d="M64 62Q62 34 92 34T122 56L118 66H68Z"/><path fill="oklch(.2 .05 290)" d="M88 60H126Q134 64 134 70H88Z"/><path fill="oklch(.9 .14 92)" d="M102 40l7 3v8l-7 4-7-4v-8Z"/>
+<path d="M112 132L148 212M66 136L96 214" stroke="oklch(.34 .11 264)" stroke-width="22" stroke-linecap="round"/>
+<path fill="oklch(.45 .1 38)" d="M56 216H360V234H56Z"/><path fill="oklch(.36 .08 40)" d="M76 234H92V300H76Z M324 234H340V300H324Z"/>
+<circle cx="150" cy="214" r="10" fill="oklch(.84 .07 60)"/><circle cx="98" cy="216" r="10" fill="oklch(.84 .07 60)"/>
+<path d="M196 146Q206 128 216 146" fill="none" stroke="oklch(.45 .16 25)" stroke-width="6"/>
+<path fill="oklch(.6 .19 28)" d="M174 216V166Q174 142 206 142T238 166V216Z"/><path fill="oklch(.9 .14 92)" d="M182 186H230V212H182Z"/><path d="M182 194H230" stroke="oklch(.45 .16 25)" stroke-width="3"/><path fill="oklch(.45 .16 25)" d="M174 166Q206 184 238 166V172Q206 192 174 172Z"/>
+<path fill="oklch(.8 .1 70)" d="M228 200a7 7 0 1 1 9-7q5-2 9 0a7 7 0 1 1 9 7q3 6 1 10l2 6H226l2-6q-2-4 0-10Z"/><circle cx="237" cy="203" r="1.800" fill="oklch(.2 .05 290)"/><circle cx="246" cy="203" r="1.800" fill="oklch(.2 .05 290)"/>
+</svg>

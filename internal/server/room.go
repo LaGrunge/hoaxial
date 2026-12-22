@@ -398,6 +398,8 @@ func (r *Room) apply(p int, m Move) error {
 func (r *Room) play(p int, m Move) error {
 	g := r.game
 	switch m.Type {
+	case "ready":
+		return g.Ready(p)
 	case "play":
 		return g.PlayCard(p, m.Card, m.Side)
 	case "pass":
@@ -529,7 +531,14 @@ func (r *Room) startClock() {
 
 // untimed reports whether the table waits as long as it takes. The host can still skip.
 func (r *Room) untimed() bool {
-	return r.game == nil || r.game.Phase() == game.PhaseCards || r.game.Phase() == game.PhaseOver
+	if r.game == nil {
+		return true
+	}
+	switch r.game.Phase() {
+	case game.PhaseCase, game.PhaseCards, game.PhaseOver:
+		return true
+	}
+	return false
 }
 
 func (r *Room) runClock(d time.Duration) {

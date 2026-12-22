@@ -26,6 +26,7 @@ func (s Side) valid() bool { return s == Pro || s == Con }
 type Phase string
 
 const (
+	PhaseCase   Phase = "case"   // everybody reads the case
 	PhaseCards  Phase = "cards"  // everybody plays one card or passes
 	PhaseSpeech Phase = "speech" // one debater talks
 	PhaseVote   Phase = "vote"   // judges vote, everybody may name a fallacy
@@ -303,8 +304,22 @@ func (g *Game) startRound() {
 		g.tricks[s] = fresh[g.rng.IntN(len(fresh))]
 		g.dealt[p] = append(g.dealt[p], g.tricks[s])
 	}
-	g.enter(PhaseCards, g.everybody()...)
+	g.enter(PhaseCase, g.everybody()...)
 }
+
+// Ready says that a player has read the case. Cards are played after the last one.
+func (g *Game) Ready(p int) error {
+	if err := g.check(p, PhaseCase); err != nil {
+		return err
+	}
+	if g.done(p) {
+		g.enter(PhaseCards, g.everybody()...)
+	}
+	return nil
+}
+
+// preparing reports whether the debate has not begun: the cards of the round are secret.
+func (g *Game) preparing() bool { return g.phase.name == PhaseCase || g.phase.name == PhaseCards }
 
 // PlayCard plays a card from the hand on a side.
 func (g *Game) PlayCard(p, card int, side Side) error {
@@ -535,6 +550,8 @@ func (g *Game) Timeout() {
 	phase := g.phase.name
 	for _, p := range g.Pending() {
 		switch phase {
+		case PhaseCase:
+			_ = g.Ready(p)
 		case PhaseCards:
 			_ = g.Pass(p)
 		case PhaseSpeech:

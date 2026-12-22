@@ -6,6 +6,7 @@
   import Intro from "./Intro.svelte";
   import Win from "./Win.svelte";
   import Status from "./Status.svelte";
+  import CaseMove from "./moves/Case.svelte";
   import CardsMove from "./moves/Cards.svelte";
   import CluesMove from "./moves/Clues.svelte";
   import GuessMove from "./moves/Guess.svelte";
@@ -40,7 +41,7 @@
   // svelte-ignore state_referenced_locally
   const metKey = `hoaxial:met:${code}`;
   let met = $state(sessionStorage.getItem(metKey));
-  const meeting = $derived(!!me && table?.phase === "cards" && table.round === 0 && met !== me.role.name);
+  const meeting = $derived(!!me && (table?.phase === "case" || table?.phase === "cards") && table.round === 0 && met !== me.role.name);
   function introduced() {
     met = me!.role.name;
     sessionStorage.setItem(metKey, met);
@@ -55,7 +56,7 @@
   // What the clue has told is shown at once, not only in the notebook.
   const fresh = $derived.by(() => {
     const f = me?.findings?.at(-1);
-    const round = table?.phase === "cards" ? table.round - 1 : table?.phase === "clues" ? table.round : -1;
+    const round = table?.phase === "case" || table?.phase === "cards" ? table.round - 1 : table?.phase === "clues" ? table.round : -1;
     return f?.round === round ? f : undefined;
   });
 
@@ -213,6 +214,8 @@
             {:else if !pending}
               <Yard people={s.seats.map((p, i) => ({ avatar: p.avatar, done: !(table.pending ?? []).includes(i) }))} acts={["blink", "tap", "yawn", "quirk", "glance"]} />
               {#if table.phase !== "guess"}<Thesis thesis={table.thesis} won={table.phase === "clues" ? table.result?.winner : undefined} />{/if}
+            {:else if table.phase === "case"}
+              <CaseMove {room} {me} />
             {:else if table.phase === "cards"}
               <CardsMove {room} {me} />
             {:else if table.phase === "vote"}
