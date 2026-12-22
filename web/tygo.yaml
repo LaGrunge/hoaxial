@@ -1,0 +1,15 @@
+packages:
+  - path: "github.com/LaGrunge/hoaxial/internal/game"
+    output_path: "src/lib/game.gen.ts"
+  - path: "github.com/LaGrunge/hoaxial/internal/server"
+    output_path: "src/lib/server.gen.ts"
+    include_files: ["room.go", "server.go"]
+    frontmatter: 'import * as game from "./game.gen";'
+    type_mappings:
+      game.TableView: "game.TableView"
+      game.PlayerView: "game.PlayerView"
+      game.Side: "game.Side"
+      game.Ballot: "game.Ballot"
+      game.Clue: "game.Clue"
+      game.Role: "game.Role"
+      time.Duration: "number"

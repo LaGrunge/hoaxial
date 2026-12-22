@@ -11,17 +11,22 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/crypto/acme/autocert"
+
 	"github.com/LaGrunge/hoaxial/internal/server"
+	"github.com/LaGrunge/hoaxial/web"
 )
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8080", "address to listen on")
 	proxy := flag.Bool("trust-proxy", false, "take client addresses from X-Forwarded-For; only behind your own proxy")
+	domain := flag.String("domain", "", "serve this domain on ports 80 and 443 with a Let's Encrypt certificate")
+	certs := flag.String("certs", "certs", "folder for certificates")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	s := server.New(server.Config{TrustProxy: *proxy}, nil)
+	s := server.New(server.Config{TrustProxy: *proxy}, web.Handler())
 	swept := make(chan struct{})
 	go func() { defer close(swept); s.Run(ctx) }()
 
@@ -33,8 +38,22 @@ func main() {
 		defer cancel()
 		_ = h.Shutdown(c)
 	}()
-	log.Printf("listening on http://%s", *addr)
-	if err := h.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+	if err := serve(h, *domain, *certs); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+}
+
+// serve listens on plain HTTP, or on ports 80 and 443 with a free certificate if
+// there is a domain. Port 80 only proves the ownership and redirects to HTTPS.
+func serve(h *http.Server, domain, certs string) error {
+	if domain == "" {
+		log.Printf("listening on http://%s", h.Addr)
+		return h.ListenAndServe()
+	}
+	m := &autocert.Manager{Prompt: autocert.AcceptTOS, HostPolicy: autocert.HostWhitelist(domain), Cache: autocert.DirCache(certs)}
+	plain := &http.Server{Addr: ":80", Handler: m.HTTPHandler(nil), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute}
+	go func() { log.Fatal(plain.ListenAndServe()) }()
+	h.Addr, h.TLSConfig = ":443", m.TLSConfig()
+	log.Printf("listening on https://%s", domain)
+	return h.ListenAndServeTLS("", "")
 }

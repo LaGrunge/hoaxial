@@ -22,8 +22,8 @@ type TableView struct {
 
 // TableCard is a card everybody can see. ID is what moves refer to.
 type TableCard struct {
-	ID int `json:"id"`
-	Card
+	ID       int `json:"id"`
+	Card     `tstype:",extends"`
 	Side     Side `json:"side"`
 	FromDeck bool `json:"fromDeck,omitempty"`
 }
@@ -83,6 +83,8 @@ type PlayerView struct {
 	Wish     int       `json:"wish"` // 1: your role wants "pro" to win, -1: "con", 0: does not care
 	Clues    int       `json:"clues"`
 	Findings []Finding `json:"findings,omitempty"`
+	Mine     *int      `json:"mine,omitempty"`   // table card this player has played
+	Voters   []int     `json:"voters,omitempty"` // others whose votes a clue can show
 }
 
 // Player returns the private view of a player.
@@ -110,6 +112,14 @@ func (g *Game) Player(p int) PlayerView {
 			if g.revealed[s] || debater && s == side {
 				known[s] = g.raisedBy(s)
 			}
+		}
+	}
+	if i := slices.IndexFunc(g.table, func(c tableCard) bool { return c.author == p }); i >= 0 && g.phase.name != PhaseCards {
+		v.Mine = &i
+	}
+	for q := range g.names {
+		if q != p && len(g.votes[q]) > 0 {
+			v.Voters = append(v.Voters, q)
 		}
 	}
 	switch d := g.attitude(p, known[Pro]) - g.attitude(p, known[Con]); {

@@ -279,6 +279,70 @@ func TestGuessingCodesIsLimited(t *testing.T) {
 	}
 }
 
+func TestParallelGuessesShareOneBudget(t *testing.T) {
+	_, url := start(t, Config{})
+	results := make(chan int, 60)
+	for i := range cap(results) {
+		go func() {
+			res, err := http.Get(fmt.Sprintf("%s/api/rooms/x%d", url, i))
+			if err != nil {
+				results <- 0
+				return
+			}
+			res.Body.Close()
+			results <- res.StatusCode
+		}()
+	}
+	told := 0
+	for range cap(results) {
+		if <-results == http.StatusNotFound {
+			told++
+		}
+	}
+	if told > 11 { // one more may be restored on a slow machine
+		t.Fatalf("%d guesses were answered", told)
+	}
+}
+
+func TestAddressKey(t *testing.T) {
+	for in, want := range map[string]string{
+		"1.2.3.4": "1.2.3.4", "::ffff:1.2.3.4": "1.2.3.4",
+		"2001:db8:1:2:3::4": "2001:db8:1:2::/64", "2001:db8:1:2:ffff::1": "2001:db8:1:2::/64", "junk": "unknown",
+	} {
+		if got := addressKey(in); got != want {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestOneAddressCannotTakeAllRooms(t *testing.T) {
+	s, url := start(t, Config{})
+	for i := range maxOwnRooms {
+		r := newRoom(fmt.Sprint("own", i), false, DefaultTimings)
+		r.owner = "127.0.0.1"
+		s.mu.Lock()
+		s.rooms[r.code] = r
+		s.mu.Unlock()
+	}
+	if status, _ := post(t, url+"/api/rooms", nil); status != http.StatusTooManyRequests {
+		t.Fatal(status)
+	}
+}
+
+func TestUnusedSeatsAreFreed(t *testing.T) {
+	r, tokens := room(t, 3, DefaultTimings)
+	_, stop, _ := r.watch(tokens[1])
+	defer stop()
+	r.freeSeats(time.Hour)
+	if s, _ := r.State(""); len(s.Seats) != 3 {
+		t.Fatal("freed too early")
+	}
+	r.freeSeats(0)
+	if s, _ := r.State(tokens[1]); len(s.Seats) != 1 || s.You == nil || *s.You != 0 {
+		t.Fatalf("%+v", s)
+	}
+}
+
 func TestOnlyOpenRoomsAreListed(t *testing.T) {
 	_, url := start(t, Config{})
 	code, tokens := newCompany(t, url, 2)
@@ -456,6 +520,11 @@ func TestAbandonedRoomsAreRemoved(t *testing.T) {
 	r, tokens := room(t, 3, DefaultTimings)
 	if r.idle(time.Hour, time.Hour) || !r.idle(0, time.Hour) {
 		t.Fatal("wrong idea of an empty room")
+	}
+	_, stopTv, _ := r.watch("")
+	defer stopTv()
+	if !r.idle(0, time.Hour) {
+		t.Fatal("a television alone keeps the room")
 	}
 	_, stop, _ := r.watch(tokens[0])
 	defer stop()

@@ -8,9 +8,9 @@ style and its own original mechanics and rules.
 
 ## Status / Статус
 
-Early days: the rules engine and the server work, screens are in progress.
+Early days: a full match is playable with plain screens, the real look is in progress.
 
-Проект только начинается: движок правил и сервер работают, экраны в разработке.
+Проект только начинается: партию уже можно сыграть на простых экранах, оформление в разработке.
 
 ## License / Лицензия
 

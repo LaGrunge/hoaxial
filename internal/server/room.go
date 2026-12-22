@@ -48,15 +48,17 @@ var (
 
 type member struct {
 	token, name, avatar string
-	online              int // open connections
+	online              int       // open connections
+	left                time.Time // when the last one closed, or the time of joining
 	facts               []int
 	trick               bool
 }
 
 // Room is one company: a lobby and the match it plays.
 type Room struct {
-	code string
-	t    Timings
+	code  string
+	owner string // address that created the room
+	t     Timings
 
 	mu       sync.Mutex
 	open     bool
@@ -69,7 +71,7 @@ type Room struct {
 	left     time.Duration // time left on a paused clock
 	paused   bool
 	watchers map[chan struct{}]bool
-	lastUsed time.Time
+	lastUsed time.Time // by a player; a television alone does not keep a room
 }
 
 func newRoom(code string, open bool, t Timings) *Room {
@@ -142,8 +144,9 @@ func (r *Room) Join(name, avatar string) (string, error) {
 	case slices.ContainsFunc(r.members, func(m *member) bool { return strings.EqualFold(m.name, name) }):
 		return "", errTaken
 	}
-	m := &member{token: rand.Text(), name: name, avatar: avatar}
+	m := &member{token: rand.Text(), name: name, avatar: avatar, left: time.Now()}
 	r.members = append(r.members, m)
+	r.lastUsed = time.Now()
 	r.changed()
 	return m.token, nil
 }
@@ -173,6 +176,7 @@ func (r *Room) watch(token string) (changes chan struct{}, stop func(), ok bool)
 		}
 		m = r.members[i]
 		m.online++
+		r.lastUsed = time.Now()
 	}
 	ch := make(chan struct{}, 1)
 	r.watchers[ch] = true
@@ -183,6 +187,8 @@ func (r *Room) watch(token string) (changes chan struct{}, stop func(), ok bool)
 		delete(r.watchers, ch)
 		if m != nil {
 			m.online--
+			m.left = time.Now()
+			r.lastUsed = m.left
 		}
 		r.changed()
 	}, true
@@ -190,7 +196,6 @@ func (r *Room) watch(token string) (changes chan struct{}, stop func(), ok bool)
 
 // changed wakes every screen. A screen that is behind gets one wake-up, not a queue.
 func (r *Room) changed() {
-	r.lastUsed = time.Now()
 	for ch := range r.watchers {
 		select {
 		case ch <- struct{}{}:
@@ -243,6 +248,7 @@ func (r *Room) Do(token string, m Move) error {
 	if r.closed || p < 0 {
 		return errMove
 	}
+	r.lastUsed = time.Now()
 	err := r.apply(p, m)
 	switch {
 	case errors.Is(err, game.ErrPhase), errors.Is(err, game.ErrPlayer):
@@ -454,7 +460,22 @@ func (r *Room) idle(empty, silent time.Duration) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	quiet := time.Since(r.lastUsed)
-	return len(r.watchers) == 0 && quiet > empty || quiet > silent
+	online := slices.ContainsFunc(r.members, func(m *member) bool { return m.online > 0 })
+	return !online && quiet > empty || quiet > silent
+}
+
+// freeSeats removes players who left the lobby or never opened it.
+func (r *Room) freeSeats(unused time.Duration) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.game != nil {
+		return
+	}
+	before := len(r.members)
+	r.members = slices.DeleteFunc(r.members, func(m *member) bool { return m.online == 0 && time.Since(m.left) > unused })
+	if len(r.members) != before {
+		r.changed()
+	}
 }
 
 func (r *Room) close() {
@@ -481,4 +502,10 @@ func (r *Room) listing() (Listing, bool) {
 		return Listing{}, false
 	}
 	return Listing{r.code, r.members[r.host()].name, len(r.members), game.MaxPlayers}, true
+}
+
+func (r *Room) info() RoomInfo {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return RoomInfo{r.code, r.game != nil, len(r.members) == game.MaxPlayers}
 }

@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -18,13 +19,17 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 	"golang.org/x/time/rate"
+
+	"github.com/LaGrunge/hoaxial/internal/game"
 )
 
 const (
 	maxRooms     = 500
 	maxScreens   = 40 // connections per address: a whole company shares one
 	maxMessage   = 8 << 10
-	roomEmpty    = 15 * time.Minute
+	maxOwnRooms  = 20 // live rooms created from one address
+	roomEmpty    = 30 * time.Minute
+	seatUnused   = 10 * time.Minute
 	roomSilent   = 3 * time.Hour
 	pingInterval = 20 * time.Second
 	writeTimeout = 10 * time.Second
@@ -54,6 +59,8 @@ func New(cfg Config, ui http.Handler) *Server {
 	s := &Server{cfg: cfg, mux: http.NewServeMux(), rooms: map[string]*Room{}, limit: limiter{seen: map[string]*client{}}}
 	s.mux.HandleFunc("POST /api/rooms", s.create)
 	s.mux.HandleFunc("GET /api/rooms", s.list)
+	s.mux.HandleFunc("GET /api/rooms/{code}", s.look)
+	s.mux.HandleFunc("GET /api/cards", s.cards)
 	s.mux.HandleFunc("POST /api/rooms/{code}/join", s.join)
 	s.mux.HandleFunc("GET /api/rooms/{code}/ws", s.socket)
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
@@ -66,8 +73,22 @@ func New(cfg Config, ui http.Handler) *Server {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "same-origin")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
 	r.Body = http.MaxBytesReader(w, r.Body, maxMessage)
 	s.mux.ServeHTTP(w, r)
+}
+
+// addressKey groups addresses that one person gets for free: an IPv6 host owns a whole /64.
+func addressKey(host string) string {
+	a, err := netip.ParseAddr(host)
+	if err != nil {
+		return "unknown"
+	}
+	a = a.Unmap().WithZone("")
+	if a.Is6() {
+		return netip.PrefixFrom(a, 64).Masked().String()
+	}
+	return a.String()
 }
 
 // Run removes abandoned rooms until the context ends, then closes the rest.
@@ -81,6 +102,9 @@ func (s *Server) Run(ctx context.Context) {
 			return
 		case <-tick.C:
 			s.sweep(func(r *Room) bool { return r.idle(roomEmpty, roomSilent) })
+			for _, r := range s.all() {
+				r.freeSeats(seatUnused)
+			}
 			s.limit.sweep()
 		}
 	}
@@ -122,23 +146,34 @@ func (s *Server) address(r *http.Request) string {
 	if s.cfg.TrustProxy {
 		if f := r.Header.Values("X-Forwarded-For"); len(f) > 0 {
 			hops := strings.Split(f[len(f)-1], ",")
-			return strings.TrimSpace(hops[len(hops)-1])
+			return addressKey(strings.TrimSpace(hops[len(hops)-1]))
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		return addressKey(r.RemoteAddr)
 	}
-	return host
+	return addressKey(host)
 }
 
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
-	if !s.limit.get(s.address(r)).create.Allow() {
+	owner := s.address(r)
+	if !s.limit.get(owner).create.Allow() {
 		fail(w, http.StatusTooManyRequests, "too_many_requests")
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	own := 0
+	for _, room := range s.rooms {
+		if room.owner == owner {
+			own++
+		}
+	}
+	if own >= maxOwnRooms {
+		fail(w, http.StatusTooManyRequests, "too_many_requests")
+		return
+	}
 	if len(s.rooms) >= maxRooms {
 		fail(w, http.StatusServiceUnavailable, "server_full")
 		return
@@ -147,7 +182,9 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	for s.rooms[code] != nil {
 		code = newCode()
 	}
-	s.rooms[code] = newRoom(code, false, s.cfg.Timings)
+	room := newRoom(code, false, s.cfg.Timings)
+	room.owner = owner
+	s.rooms[code] = room
 	reply(w, http.StatusCreated, map[string]string{"code": code})
 }
 
@@ -171,23 +208,54 @@ func (s *Server) list(w http.ResponseWriter, _ *http.Request) {
 // find looks a room up; wrong codes from one address are limited to stop guessing.
 func (s *Server) find(w http.ResponseWriter, r *http.Request) *Room {
 	miss := s.limit.get(s.address(r)).miss
-	if miss.Tokens() < 1 {
+	// One lock for the lookup and the budget: parallel guesses must not outrun it.
+	s.mu.Lock()
+	room := s.rooms[r.PathValue("code")]
+	allowed := miss.Tokens() >= 1
+	if room == nil {
+		allowed = miss.Allow()
+	}
+	s.mu.Unlock()
+	if !allowed {
 		fail(w, http.StatusTooManyRequests, "too_many_requests")
 		return nil
 	}
-	s.mu.Lock()
-	room := s.rooms[r.PathValue("code")]
-	s.mu.Unlock()
 	if room == nil {
-		miss.Allow()
 		fail(w, http.StatusNotFound, "no_such_room")
 	}
 	return room
 }
 
+// RoomInfo tells a phone whether it can join.
+type RoomInfo struct {
+	Code    string `json:"code"`
+	Started bool   `json:"started"`
+	Full    bool   `json:"full"`
+}
+
+func (s *Server) look(w http.ResponseWriter, r *http.Request) {
+	if room := s.find(w, r); room != nil {
+		reply(w, http.StatusOK, room.info())
+	}
+}
+
+// CardInfo is what the box says openly: every role and every fallacy.
+type CardInfo struct {
+	Roles  []game.Role       `json:"roles"`
+	Tricks map[string]string `json:"tricks"`
+}
+
+func (s *Server) cards(w http.ResponseWriter, _ *http.Request) {
+	reply(w, http.StatusOK, CardInfo{game.Roles(), game.Tricks()})
+}
+
 func (s *Server) join(w http.ResponseWriter, r *http.Request) {
 	room := s.find(w, r)
 	if room == nil {
+		return
+	}
+	if !s.limit.get(s.address(r)).join.Allow() {
+		fail(w, http.StatusTooManyRequests, "too_many_requests")
 		return
 	}
 	var in struct{ Name, Avatar string }

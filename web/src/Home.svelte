@@ -1,0 +1,66 @@
+<script lang="ts">
+  import { errorText, t } from "./lib/i18n.svelte";
+  import { api } from "./lib/net.svelte";
+  import type { Listing } from "./lib/server.gen";
+
+  let { go }: { go: (to: string) => void } = $props();
+  let code = $state("");
+  let error = $state("");
+  let rooms = $state<Listing[]>([]);
+
+  async function refresh() {
+    rooms = await api<Listing[]>("/api/rooms").catch(() => rooms);
+  }
+  $effect(() => {
+    void refresh();
+    const timer = setInterval(refresh, 5000);
+    return () => clearInterval(timer);
+  });
+
+  async function openTable() {
+    try {
+      go(`/tv/${(await api<{ code: string }>("/api/rooms", {})).code}`);
+    } catch (e) {
+      error = errorText((e as Error).message);
+    }
+  }
+
+  async function enter(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      await api(`/api/rooms/${code}`);
+      go(`/r/${code}`);
+    } catch (e) {
+      error = errorText((e as Error).message);
+    }
+  }
+</script>
+
+<main class="narrow">
+  <h1>{t("title")}</h1>
+  <p>{t("tagline")}</p>
+
+  <form onsubmit={enter}>
+    <h2>{t("joinPhone")}</h2>
+    <label>
+      {t("code")}
+      <input bind:value={code} inputmode="numeric" autocomplete="off" pattern="[0-9]{'{6}'}" maxlength="6" required class="code" />
+    </label>
+    <button class="main">{t("next")}</button>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
+  </form>
+
+  <section>
+    <h2>{t("openRooms")}</h2>
+    {#each rooms as r (r.code)}
+      <button class="wide" onclick={() => go(`/r/${r.code}`)}>{t("roomOf", r.host)} <span>{r.players}/{r.max}</span></button>
+    {:else}
+      <p class="muted">{t("noOpenRooms")}</p>
+    {/each}
+  </section>
+
+  <section>
+    <button class="wide" onclick={openTable}>{t("makeTv")}</button>
+    <p class="muted">{t("makeTvHint")}</p>
+  </section>
+</main>

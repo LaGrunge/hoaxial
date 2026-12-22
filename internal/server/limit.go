@@ -10,9 +10,9 @@ import (
 
 // client is what one address has done lately.
 type client struct {
-	create, miss *rate.Limiter
-	screens      atomic.Int32
-	seen         time.Time
+	create, miss, join *rate.Limiter
+	screens            atomic.Int32
+	seen               time.Time
 }
 
 type limiter struct {
@@ -28,6 +28,7 @@ func (l *limiter) get(address string) *client {
 		c = &client{
 			create: rate.NewLimiter(rate.Every(time.Minute), 10),
 			miss:   rate.NewLimiter(rate.Every(6*time.Second), 10),
+			join:   rate.NewLimiter(rate.Every(10*time.Second), 20),
 		}
 		l.seen[address] = c
 	}

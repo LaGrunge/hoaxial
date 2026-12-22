@@ -473,6 +473,9 @@ func TestClues(t *testing.T) {
 	if err := g.UseClue(2, Clue{Card: ptr(0)}); !errors.Is(err, ErrInvalid) {
 		t.Error("own card")
 	}
+	if v := g.Player(2); v.Mine == nil || *v.Mine != 0 || !slices.Equal(v.Voters, []int{3, 4, 5}) || g.Player(0).Mine != nil {
+		t.Errorf("mine %v, voters %v", v.Mine, v.Voters)
+	}
 	must(t, g.UseClue(0, Clue{Card: ptr(0)}))
 	must(t, g.UseClue(1, Clue{Voter: ptr(3)}))
 	if f := g.Player(0).Findings; len(f) != 1 || *f[0].Author != 2 {
