@@ -44,8 +44,6 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .crowd .bunting { gap: 1cqw; padding-top: 2cqw; }
 .crowd .bunting h2 { font-size: 2.3cqw; }
 .crowd .bunting th, .crowd .bunting td { padding-block: 0.24em; }
-.crowd .box { padding: 1.9cqw 0.8cqw 0.4cqw; font-size: 1.25cqw; line-height: 1.15; gap: 0.1cqw; }
-.crowd .box em { font-size: 3.6cqw; }
 .crowd .caretaker { font-size: 1.35cqw; min-height: 2cqw; }
 .crowd .leaf.note { font-size: 1.12cqw; padding-block: 0.4cqw; }
 
@@ -159,21 +157,23 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 /* The stamp has its own half of the leaf and never covers a word. */
 .case.small { display: grid; grid-template-columns: 1fr 1.05fr; align-items: center; gap: 1.6cqw; z-index: 2; min-height: 10.5cqw; padding: 0.8cqw 1.6cqw; }
 .case.small p { font-size: 1.6cqw; line-height: 1.25; }
-.stamp { justify-self: center; rotate: -4deg; color: var(--sky); background: color-mix(in oklch, var(--leaf), transparent 12%); border: 0.55cqw double var(--sky); outline: 0.25cqw solid var(--sky); outline-offset: 0.35cqw; border-radius: 0.5cqw; padding: 0.1em 0.5em 0.2em; font: 800 3.1cqw / 1.05 var(--display); text-align: center; text-wrap: balance; animation: stamp 0.32s calc(var(--d) * var(--k) * 1s) cubic-bezier(0.5, 0, 0.9, 0.6) both; }
-.stamp.long { font-size: 2.5cqw; }
+.stamp { justify-self: center; rotate: -4deg; color: var(--sky); background: color-mix(in oklch, var(--leaf), transparent 12%); border: 0.55cqw double var(--sky); outline: 0.25cqw solid var(--sky); outline-offset: 0.35cqw; border-radius: 0.5cqw; padding: 0.1em 0.5em 0.2em; font: 800 2.9cqw / 1.05 var(--display); text-align: center; text-wrap: balance; animation: stamp 0.32s calc(var(--d) * var(--k) * 1s) cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.stamp.long { font-size: 2.2cqw; }
 .stamp small { display: block; margin: 0; font-size: 0.5em; font-weight: 800; letter-spacing: 0.12em; }
 .boxes { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6cqw; min-height: 0; }
-.box { position: relative; border: 0.4cqw solid var(--ink); border-radius: 1.6cqw 1.6cqw 0.5cqw 0.5cqw; display: flex; flex-direction: column; align-items: center; gap: 0.2cqw; min-width: 0; padding: 2cqw 0.8cqw 0.6cqw; text-align: center; font-size: 1.4cqw; box-shadow: 0.4cqw 0.5cqw 0 var(--shade); }
+.box { position: relative; border: 0.4cqw solid var(--ink); border-radius: 1.6cqw 1.6cqw 0.5cqw 0.5cqw; display: flex; flex-direction: column; align-items: center; gap: 0.1cqw; min-width: 0; padding: 1.9cqw 0.8cqw 0.4cqw; text-align: center; font-size: 1.25cqw; line-height: 1.15; box-shadow: 0.4cqw 0.5cqw 0 var(--shade); }
 .total { display: flex; align-items: center; justify-content: center; gap: 1.2cqw; max-width: 100%; }
 .box b { min-width: 0; font: 800 2cqw / 1.2 var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.box em { font: 800 4.6cqw / 1 var(--display); }
+.box em { font: 800 3.6cqw / 1 var(--display); }
 .slot { position: absolute; inset: 0.9cqw 18% auto; height: 0.8cqw; border-radius: 0.5cqw; background: var(--ink); outline: 0.15cqw solid var(--leaf); }
 .token { position: absolute; top: 0.4cqw; width: 2.2cqw; aspect-ratio: 1; border-radius: 50%; background: var(--leaf); border: 0.3cqw solid var(--ink); animation: token 0.5s calc(var(--d) * var(--k) * 1s) cubic-bezier(0.5, 0, 0.9, 0.7) both; }
 .after { grid-column: 1 / 3; display: grid; grid-template-columns: 2fr 3fr; gap: 1.6cqw; }
 .leaf.note strong { font-weight: 800; }
 .caretaker { grid-column: 1 / 3; display: flex; align-items: center; gap: 1cqw; color: var(--leaf); font-size: 1.55cqw; line-height: 1.2; font-weight: 700; min-height: 2.4cqw; }
 .caretaker b { font: 800 1.5cqw / 1.2 var(--display); background: var(--leaf); color: var(--ink); padding: 0.1em 0.6em 0.15em; rotate: -2deg; }
-.leaf.note { font-size: 1.3cqw; line-height: 1.2; padding: 0.6cqw 1.2cqw; }
+.leaf.note { font-size: 1.2cqw; line-height: 1.2; padding: 0.4cqw 1.2cqw; }
+/* The pin sits in the corner, away from the heading. */
+.leaf.note::before, .leaf.note::after { left: auto; right: 0.8cqw; }
 .leaf.note b { display: block; font: 800 1.5cqw / 1.2 var(--display); }
 
 .bubble { left: 3cqw; top: 29cqw; width: 27cqw; z-index: 5; background: var(--lit); border: 0.4cqw solid var(--ink); border-radius: 2.4cqw; padding: 0.7cqw 1.5cqw 0.9cqw; transform-origin: 20% 0; box-shadow: 0.5cqw 0.6cqw 0 var(--shade); animation: bubble 5.5s linear both; }

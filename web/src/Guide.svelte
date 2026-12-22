@@ -35,8 +35,9 @@
     if (table.phase === "clues") {
       const won = x(table.result?.winner === 1 ? table.thesis.against : table.thesis.text);
       const raised = t("raised", (table.result?.raised ?? []).map(x).join(", "));
+      const tie = table.result?.tie ? `${t(table.result.tie === "facts" ? "tieFacts" : "tieDeck")} ` : "";
       const called = me.called === undefined ? "" : ` ${t(me.called ? "calledRight" : "calledWrong")}`;
-      return [`${t("resolved")} ${won}`, `${raised}.${called} ${me.clues > 0 ? t(table.players.length > 3 ? "g_clue" : "g_clueCard", me.clues) : t("noClues")}`];
+      return [`${t("resolved")} ${won}`, `${tie}${raised}.${called} ${me.clues > 0 ? t(table.players.length > 3 ? "g_clue" : "g_clueCard", me.clues) : t("noClues")}`];
     }
     return [t("guessQ"), t("guessHint")];
   });

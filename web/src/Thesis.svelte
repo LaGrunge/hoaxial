@@ -13,7 +13,7 @@
 
 <div class="leaf thesis">
   <p>{x(thesis.story)}</p>
-  {#if !brief}<h2><small>{t("resolved")}</small> {x(won === 1 ? thesis.against : thesis.text)}</h2>{/if}
+  {#if !brief}<h2><small>{t(won === undefined ? "proposed" : "resolved")}</small> {x(won === 1 ? thesis.against : thesis.text)}</h2>{/if}
   {#if won === undefined}
     <p class="stakes"><span class="pro">{t("proRaises", raises(0))}</span><span class="con">{t("conRaises", raises(1))}</span></p>
     {#if !brief}<p class="hero">{t("heroIs", x(thesis.hero))}</p>{/if}

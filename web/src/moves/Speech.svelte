@@ -19,11 +19,18 @@
   const facts = $derived(own.filter((c) => c.kind === "fact" && !counted.includes(c.id)));
   const revealed = $derived(own.some((c) => c.kind === "modifier"));
 
-  // Marks go to the server at once: if the time runs out, they still count.
-  function mark(facts: number[], trick: boolean) {
-    room.send({ type: "mark", facts, trick });
+  // Marks go to the server at once: if the time runs out, they still count. They are kept
+  // here as well, so a second tick does not wait for the answer to the first one. Every
+  // speech opens this screen anew.
+  // svelte-ignore state_referenced_locally
+  let ticked = $state([...marked]);
+  // svelte-ignore state_referenced_locally
+  let trickTicked = $state(trickMarked);
+  const mark = () => room.send({ type: "mark", facts: ticked, trick: trickTicked });
+  function toggle(id: number) {
+    ticked = ticked.includes(id) ? ticked.filter((m) => m !== id) : [...ticked, id];
+    mark();
   }
-  const toggle = (id: number) => mark(marked.includes(id) ? marked.filter((m) => m !== id) : [...marked, id], trickMarked);
 </script>
 
 {#if side < 0}
@@ -55,7 +62,7 @@
           <legend class="hidden">{t("markFacts")}</legend>
           {#each facts as c (c.id)}
             <label class="check">
-              {#if speaking}<input type="checkbox" checked={marked.includes(c.id)} onchange={() => toggle(c.id)} />{/if}
+              {#if speaking}<input type="checkbox" checked={ticked.includes(c.id)} onchange={() => toggle(c.id)} />{/if}
               <Card card={c} />
             </label>
           {/each}
@@ -78,7 +85,7 @@
           <p>{x(tricks[me.trick] ?? "")}</p>
           {#if speaking}
             <label class="check">
-              <input type="checkbox" checked={trickMarked} onchange={(e) => mark(marked, e.currentTarget.checked)} />
+              <input type="checkbox" bind:checked={trickTicked} onchange={mark} />
               {t("trickUsed")}
             </label>
           {/if}
@@ -88,6 +95,6 @@
     {/if}
   </div>
   {#if speaking}
-    <div class="dock"><button class="main" onclick={() => room.send({ type: "end", facts: marked, trick: trickMarked })}>{t("endSpeech")}</button></div>
+    <div class="dock"><button class="main" onclick={() => room.send({ type: "end", facts: ticked, trick: trickTicked })}>{t("endSpeech")}</button></div>
   {/if}
 {/if}

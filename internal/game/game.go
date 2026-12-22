@@ -64,10 +64,13 @@ func Thresholds(players int) Score {
 	if circles(players) == 2 {
 		return Score{7, 2, 3}
 	}
-	if players == 5 {
+	switch players {
+	case 5:
 		return Score{4, 3, 4}
+	case 6: // more roles to guess, so the Detective needs more
+		return Score{4, 2, 6}
 	}
-	return Score{4, 2, 4}
+	return Score{4, 2, 7}
 }
 
 // tableCard is a card played this round.

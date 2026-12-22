@@ -184,7 +184,7 @@
           {#key table.round}
             <div class="leaf case slap" style:--d={0.1}>
               <p>{x(table.thesis.story)}</p>
-              <span class="label pop" style:--d={1}>{t("resolved")}</span>
+              <span class="label pop" style:--d={1}>{t("proposed")}</span>
               <h2 class="fade" style:--d={1.3}>{x(table.thesis.text)}</h2>
             </div>
             {#each sides as side, k (side)}
@@ -196,7 +196,7 @@
         {:else if phase === "clues"}
           <Verdict {table} />
         {:else}
-          <div class="leaf mini"><p>{x(table.thesis.story)} <strong>{t("heroIs", x(table.thesis.hero))}</strong></p><p class="verdict"><b>{t("resolved")}</b> {x(table.thesis.text)}</p></div>
+          <div class="leaf mini"><p>{x(table.thesis.story)} <strong>{t("heroIs", x(table.thesis.hero))}</strong></p><p class="verdict"><b>{t("proposed")}</b> {x(table.thesis.text)}</p></div>
           {#each sides as side, k (side)}
             <section class={["column", side, cardsOf(k).length === 3 && "snug", cardsOf(k).length > 3 && "strips", cardsOf(k).length > 5 && "tight", cardsOf(k).length > 7 && "packed"]}>
               <h3><b>{t(side)}</b><span>{table.players[table.debaters[k]]}</span><small>{x(table.thesis.values[k])}</small></h3>

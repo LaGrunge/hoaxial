@@ -121,6 +121,7 @@ type PlayerView struct {
 	Tricked  bool      `json:"tricked,omitempty"` // the fallacy has already been used
 	Called   *bool     `json:"called,omitempty"`  // after the verdict: was the named fallacy right
 	Voters   []int     `json:"voters,omitempty"`  // others whose votes a clue can show
+	Heard    *bool     `json:"heard,omitempty"`   // after the verdict: did the debater use the fact you gave them
 }
 
 // Player returns the private view of a player.
@@ -158,6 +159,9 @@ func (g *Game) Player(p int) PlayerView {
 	}
 	if i := slices.IndexFunc(g.table, func(c tableCard) bool { return c.author == p }); i >= 0 && g.phase.name != PhaseCards {
 		v.Mine = &i
+		if c := g.table[i]; g.phase.name == PhaseClues && c.Kind == Fact && g.slot().debaters[c.side] != p {
+			v.Heard = &c.used
+		}
 	}
 	if b := g.ballots[p]; g.phase.name == PhaseClues && b != nil && b.Call != nil {
 		right := g.trickUsed[b.Call.Side] && g.tricks[b.Call.Side] == b.Call.Trick

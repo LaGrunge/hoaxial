@@ -18,8 +18,9 @@ type TrickResult struct {
 // Result is the public outcome of a round.
 type Result struct {
 	Winner  Side           `json:"winner"`
-	Votes   [2]int         `json:"votes"` // verdict tokens of the judges
-	Bonus   [2]int         `json:"bonus"` // verdict tokens of the table
+	Tie     string         `json:"tie,omitempty"` // equal tokens: "facts" or "deck" decided
+	Votes   [2]int         `json:"votes"`         // verdict tokens of the judges
+	Bonus   [2]int         `json:"bonus"`         // verdict tokens of the table
 	Speech  [2]int         `json:"speech"`
 	Marks   []SpeechMark   `json:"marks"`
 	Raised  []string       `json:"raised"`
@@ -134,11 +135,11 @@ func (g *Game) finishRound() {
 			r.Bonus[1-s]++
 		}
 	}
-	r.Winner = deckSide
+	r.Winner, r.Tie = deckSide, "deck"
 	if d := r.Votes[Pro] + r.Bonus[Pro] - r.Votes[Con] - r.Bonus[Con]; d != 0 {
-		r.Winner = sideIf(d > 0)
+		r.Winner, r.Tie = sideIf(d > 0), ""
 	} else if used[Pro] != used[Con] {
-		r.Winner = sideIf(used[Pro] > used[Con])
+		r.Winner, r.Tie = sideIf(used[Pro] > used[Con]), "facts"
 	}
 	r.Raised = g.raisedBy(r.Winner)
 

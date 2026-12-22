@@ -192,6 +192,7 @@ export interface TrickResult {
  */
 export interface Result {
   winner: Side;
+  tie?: string; // equal tokens: "facts" or "deck" decided
   votes: number /* int */[]; // verdict tokens of the judges
   bonus: number /* int */[]; // verdict tokens of the table
   speech: number /* int */[];
@@ -278,4 +279,5 @@ export interface PlayerView {
   tricked?: boolean; // the fallacy has already been used
   called?: boolean; // after the verdict: was the named fallacy right
   voters?: number /* int */[]; // others whose votes a clue can show
+  heard?: boolean; // after the verdict: did the debater use the fact you gave them
 }

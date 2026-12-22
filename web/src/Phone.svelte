@@ -192,6 +192,7 @@
           <Guide {me} />
           {#if speech}<p class="fresh"><strong>{t("mySpeech", ...speech)}</strong> {t(mySide >= 0 && table.result!.tricks[mySide].name ? (table.result!.tricks[mySide].success ? "myTrickWorked" : "myTrickCaught") : "myTrickNone")}</p>{/if}
           {#if table.phase === "speech"}{#each me.returned ?? [] as c (c.text)}<p class="fresh"><strong>{t("returned", x(c.name))}</strong> {t("returnedWhy", t(c.kind as Key).toLowerCase())}</p>{/each}{/if}
+          {#if me.heard !== undefined && me.mine !== undefined}<p class="fresh"><strong>{t("yourFact", x(table.cards![me.mine].name))}</strong> {t(me.heard ? "factHeard" : "factUnheard")}</p>{/if}
           {#if fresh}<p class="fresh"><strong>{t("yourClue")}</strong> {@render finding(fresh)}</p>{/if}
           <section class="role">
             <button class={["curtained", "strip", roleShown && "open"]} aria-expanded={roleShown} onclick={() => (roleShown = !roleShown)}>

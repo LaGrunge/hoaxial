@@ -20,7 +20,7 @@
 
 <div class="leaf case small">
   <p>{x(table.thesis.story)}</p>
-  <div class={["stamp", resolved.length > 26 && "long"]} style:--d={1.9}><small>{t("resolved").replace(":", "")}</small>{resolved}</div>
+  <div class={["stamp", resolved.length > 18 && "long"]} style:--d={1.9}><small>{t("resolved").replace(":", "")}</small>{resolved}</div>
 </div>
 <div class="boxes">
   {#each sides as side, s (side)}
@@ -42,6 +42,7 @@
   <div class="leaf note slap" style:--d={2.7}><b>{t("outcome")}</b> {x(r.outcome)}{#if table.compared}<br /><strong>{t("agreed", table.agreed, table.compared)}</strong>{/if}</div>
   <div class="leaf note slap" style:--d={3}>
     <b>{t("raised", r.raised.map(x).join(", "))}</b>
+    {#if r.tie}<strong>{t(r.tie === "facts" ? "tieFacts" : "tieDeck")}</strong><br />{/if}
     {#if r.marks?.length}{t("marks")}: {r.marks.map((m) => `${table.players[m.judge]} ${m.tokens[0]}:${m.tokens[1]}`).join(", ")}{/if}
   </div>
 </div>

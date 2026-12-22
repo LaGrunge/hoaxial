@@ -414,7 +414,7 @@ func TestFactTokens(t *testing.T) {
 		g := fixed(t, table6, values, slices.Clone(facts)...)
 		debate(t, g, [2][]int{{0, 1, 2}, {3}}, [2]bool{})
 		vote(g, 1, 1, 2, 1) // 5:7, facts 2:1
-		if g.result.Bonus != [2]int{2, 1} || g.result.Winner != Con {
+		if g.result.Bonus != [2]int{2, 1} || g.result.Winner != Con || g.result.Tie != "" {
 			t.Fatalf("%+v", g.result)
 		}
 	})
@@ -422,7 +422,7 @@ func TestFactTokens(t *testing.T) {
 		g := fixed(t, table6, values, slices.Clone(facts)...)
 		debate(t, g, [2][]int{{0, 1, 2}, {3, 4}}, [2]bool{})
 		vote(g, 1, 1, 2, 2)
-		if g.result.Bonus != [2]int{2, 2} || g.result.Winner != Pro {
+		if g.result.Bonus != [2]int{2, 2} || g.result.Winner != Pro || g.result.Tie != "facts" {
 			t.Fatalf("%+v", g.result)
 		}
 	})
@@ -430,7 +430,7 @@ func TestFactTokens(t *testing.T) {
 		g := fixed(t, table6, values, slices.Clone(facts)...)
 		debate(t, g, [2][]int{}, [2]bool{})
 		vote(g, 1, 1, 2, 2)
-		if g.result.Winner != Con {
+		if g.result.Winner != Con || g.result.Tie != "deck" {
 			t.Fatalf("%+v", g.result)
 		}
 	})
@@ -546,6 +546,7 @@ func TestClues(t *testing.T) {
 func TestFinale(t *testing.T) {
 	g := fixed(t, table6, [2]string{"Милосердие", "Традиция"})
 	g.scores = make([]Score, 6)
+	g.scores[0].Orator = 3 // the closest to a threshold
 	g.bets = []setupBet{{0, 0, 1, true}, {1, 0, 0, false}}
 	g.enter(PhaseGuess, g.everybody()...)
 	must(t, g.Guess(0, map[int]string{1: "Шовинист", 2: "Хиппи", 3: "Феминистка"}))
@@ -706,10 +707,29 @@ func TestTricksDoNotRepeatForAPlayer(t *testing.T) {
 	}
 }
 
-func TestIdeologueNeedsMoreAtFive(t *testing.T) {
-	for players, want := range map[int]Score{3: {7, 2, 3}, 4: {7, 2, 3}, 5: {4, 3, 4}, 6: {4, 2, 4}, 8: {4, 2, 4}} {
-		if got := Thresholds(players); got != want {
-			t.Errorf("%d players: %v, want %v", players, got, want)
+func TestThresholds(t *testing.T) {
+	want := map[int]Score{3: {7, 2, 3}, 4: {7, 2, 3}, 5: {4, 3, 4}, 6: {4, 2, 6}, 7: {4, 2, 7}, 8: {4, 2, 7}}
+	for players, w := range want {
+		if got := Thresholds(players); got != w {
+			t.Errorf("%d players: %v, want %v", players, got, w)
 		}
+	}
+}
+
+func TestAuthorLearnsWhetherTheFactWasUsed(t *testing.T) {
+	g := fixed(t, table6, [2]string{"Милосердие", "Традиция"}, fact(Pro, 2), fact(Pro, 3), fact(Pro, 0), fact(Con, fromDeck))
+	debate(t, g, [2][]int{{0, 2}, {}}, [2]bool{})
+	if g.Player(2).Heard != nil {
+		t.Fatal("told before the verdict")
+	}
+	judgesVote(t, g, 1, 1)
+	if h := g.Player(2).Heard; h == nil || !*h {
+		t.Fatal("used fact")
+	}
+	if h := g.Player(3).Heard; h == nil || *h {
+		t.Fatal("unused fact")
+	}
+	if g.Player(0).Heard != nil || g.Player(4).Heard != nil {
+		t.Fatal("told somebody else")
 	}
 }
