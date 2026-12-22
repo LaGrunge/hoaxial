@@ -6,8 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -423,6 +426,42 @@ func TestTelevisionSetsTheTimer(t *testing.T) {
 	}
 }
 
+func TestMusicIsOptional(t *testing.T) {
+	dir := t.TempDir()
+	_, url := start(t, Config{Music: filepath.Join(dir, "music")})
+	get := func(path string) (int, string) {
+		res, err := http.Get(url + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		body, _ := io.ReadAll(res.Body)
+		return res.StatusCode, strings.TrimSpace(string(body))
+	}
+	if code, body := get("/api/music"); code != http.StatusOK || body != "[]" {
+		t.Fatal(code, body)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "music"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"secret.mp3", "music/theme.mp3", "music/round-1.mp3", "music/notes.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, body := get("/api/music"); body != `["round-1.mp3","theme.mp3"]` {
+		t.Fatal(body)
+	}
+	if code, body := get("/music/theme.mp3"); code != http.StatusOK || body != "music/theme.mp3" {
+		t.Fatal(code, body)
+	}
+	for _, path := range []string{"/music/notes.txt", "/music/absent.mp3", "/music/..%2fsecret.mp3"} {
+		if code, _ := get(path); code != http.StatusNotFound {
+			t.Fatal(path, code)
+		}
+	}
+}
+
 func TestJoinRules(t *testing.T) {
 	r, tokens := room(t, game.MaxPlayers-1, DefaultTimings)
 	for _, c := range []struct {
@@ -570,5 +609,20 @@ func TestAbandonedRoomsAreRemoved(t *testing.T) {
 	defer stop()
 	if r.idle(0, time.Hour) {
 		t.Fatal("a room with a player is not empty")
+	}
+}
+
+func TestStillRoomTellsEveryScreen(t *testing.T) {
+	_, url := start(t, Config{})
+	for _, still := range []bool{false, true} {
+		_, out := post(t, url+"/api/rooms", NewRoom{Still: still})
+		code := out["code"]
+		_, seat := post(t, url+"/api/rooms/"+code+"/join", map[string]string{"name": "Аня", "avatar": "mug"})
+		for _, token := range []string{"", seat["token"]} {
+			m, err := dial(t, url, code, token).read()
+			if err != nil || m.Still != still {
+				t.Errorf("still %v, television %v: got %v, %v", still, token == "", m.Still, err)
+			}
+		}
 	}
 }

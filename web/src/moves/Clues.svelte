@@ -32,6 +32,8 @@
       {/each}
     </fieldset>
   {/if}
-  <button class="main" disabled={!pick} onclick={spend}>{t("spend")}</button>
 {/if}
-<button onclick={() => room.send({ type: "clue", clue: {} })}>{t(me.clues > 0 ? "keepClue" : "next")}</button>
+<div class="dock">
+  <button onclick={() => room.send({ type: "clue", clue: {} })}>{t(me.clues > 0 ? "keepClue" : "next")}</button>
+  {#if me.clues > 0}<button class="main" disabled={!pick} onclick={spend}>{t("spend")}</button>{/if}
+</div>

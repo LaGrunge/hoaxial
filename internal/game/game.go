@@ -115,8 +115,42 @@ type Finding struct {
 }
 
 type setupBet struct {
-	player int
-	right  bool
+	player, round, about int
+	right                bool
+}
+
+// Path is a way to win.
+type Path string
+
+const (
+	Orator    Path = "orator"
+	Ideologue Path = "ideologue"
+	Detective Path = "detective"
+)
+
+// Gain is one change of a score, kept for the finale.
+type Gain struct {
+	Round  int    `json:"round"`
+	Path   Path   `json:"path"`
+	Why    string `json:"why"` // speech, trick, debate, judge, call, setup or guess
+	Points int    `json:"points"`
+	Value  string `json:"value,omitempty"` // the raised value
+	About  *int   `json:"about,omitempty"` // the player whose fallacy, wish or role was named
+}
+
+// PlayedCard is a card with its author, no longer a secret in the finale.
+type PlayedCard struct {
+	Card   `tstype:",extends"`
+	Side   Side `json:"side"`
+	Author int  `json:"author"`
+}
+
+// Story is a round retold in the finale.
+type Story struct {
+	Resolved string       `json:"resolved"`
+	Debaters [2]int       `json:"debaters"`
+	Cards    []PlayedCard `json:"cards"`
+	winner   Side
 }
 
 // Game is one match. It is not safe for concurrent use.
@@ -128,6 +162,9 @@ type Game struct {
 	hands    [][]Card
 	decks    map[Kind]*deck
 	scores   []Score
+	gains    [][]Gain // why the scores are what they are, by player
+	stories  []Story
+	tallies  []tally
 	clues    []int
 	findings [][]Finding
 	votes    [][]Vote // verdict ballots by player
@@ -146,6 +183,8 @@ type Game struct {
 	ballots    []*Ballot
 	result     *Result
 	cluesSpent int // after the latest verdict
+
+	agreed, compared int // verdicts that match the real ones, of those that can be compared
 }
 
 type phaseState struct {
@@ -166,6 +205,8 @@ func New(names []string, seed uint64, seen ...string) (*Game, error) {
 		decks:    map[Kind]*deck{},
 		hands:    make([][]Card, n),
 		scores:   make([]Score, n),
+		gains:    make([][]Gain, n),
+		tallies:  make([]tally, n),
 		clues:    make([]int, n),
 		findings: make([][]Finding, n),
 		votes:    make([][]Vote, n),
@@ -276,6 +317,7 @@ func (g *Game) Pass(p int) error {
 	if err := g.check(p, PhaseCards); err != nil {
 		return err
 	}
+	g.tallies[p].passes++
 	if g.done(p) {
 		g.openTable()
 	}

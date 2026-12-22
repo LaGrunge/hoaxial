@@ -40,7 +40,8 @@ const (
 // Config changes how the server runs; the zero value is ready to use.
 type Config struct {
 	Timings    Timings
-	TrustProxy bool // take the client address from the last X-Forwarded-For entry
+	TrustProxy bool   // take the client address from the last X-Forwarded-For entry
+	Music      string // folder with background music, may be missing
 }
 
 // Server is an http.Handler with all the rooms.
@@ -66,6 +67,8 @@ func New(cfg Config, ui http.Handler) *Server {
 	s.mux.HandleFunc("POST /api/rooms/{code}/join", s.join)
 	s.mux.HandleFunc("GET /api/rooms/{code}/ws", s.socket)
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
+	s.mux.HandleFunc("GET /api/music", s.tracks)
+	s.mux.HandleFunc("GET /music/{name}", s.track)
 	if ui != nil {
 		s.mux.Handle("GET /", ui)
 	}
@@ -162,6 +165,7 @@ func (s *Server) address(r *http.Request) string {
 type NewRoom struct {
 	Seen    []string `json:"seen"`    // cases already played at this television, oldest first
 	Minutes int      `json:"minutes"` // for every move, 0 means the default
+	Still   bool     `json:"still"`   // switch all animations off
 }
 
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
@@ -205,6 +209,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	}
 	room := newRoom(code, false, timings)
 	room.owner = owner
+	room.still = in.Still
 	room.seen = game.Known(in.Seen)
 	s.rooms[code] = room
 	reply(w, http.StatusCreated, map[string]string{"code": code})

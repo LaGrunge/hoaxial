@@ -1,5 +1,8 @@
-// All sound is made here with Web Audio: no files to load, no licences to track.
+// Effects are made here with Web Audio. Music is a folder of tracks the server may have; without
+// it a tune of our own plays.
 // Only the television plays it. Phones stay silent.
+
+import { api } from "./net.svelte";
 
 const read = (key: string) => localStorage.getItem(`hoaxial:${key}`) !== "off";
 
@@ -169,12 +172,40 @@ const bridge = [81, 80, 81, 0, 83, 80, 76, 0, 81, 83, 84, 81, 76, 0, 0, 0, 78, 0
 export const TUNE = [...half, ...close, ...bridge, ...close];
 
 let band: Band | undefined;
+let record: HTMLAudioElement | undefined; // set once the server turns out to have music
+const THEME = "theme.mp3"; // plays in the lobby and the finale, the other tracks take turns by round
+let turn = -1; // round, -1 for the theme
+let skipped = 0;
+export const tracks = $state<{ all: string[] }>({ all: [] });
+
+/** Puts on the track of the moment. The same track goes on from where it stopped. */
+function choose() {
+  if (!record) return;
+  const n = tracks.all.length;
+  const rounds = tracks.all[0] === THEME && n > 1 ? 1 : 0; // where the tracks of the rounds begin
+  const first = turn < 0 ? 0 : rounds + (turn % (n - rounds));
+  const src = `/music/${tracks.all[(first + skipped) % n]}`;
+  if (new URL(record.src, location.href).pathname !== src) record.src = src;
+}
+
+export function setTurn(round: number) {
+  if (round !== turn) skipped = 0;
+  turn = round;
+  choose();
+  level();
+}
+
+export function nextTrack() {
+  skipped++;
+  choose();
+  level();
+}
 let mood: Mood = "off";
 let next = 0; // when the coming eighth is due
 let n = 0;
 
 function pump() {
-  if (!band || band.ctx.state !== "running" || mood === "off" || !sound.music) return;
+  if (!band || band.ctx.state !== "running" || mood === "off" || !sound.music || record) return;
   const now = band.ctx.currentTime;
   if (next < now) next = now + 0.05; // the tab slept: do not catch up
   while (next < now + 0.35) {
@@ -183,10 +214,15 @@ function pump() {
   }
 }
 
+let pause = 0;
 function level() {
   if (!band) return;
   const now = band.ctx.currentTime;
-  const to = !sound.music || mood === "off" ? 0 : mood === "yard" ? 0.55 : 0.38;
+  const on = sound.music && mood !== "off";
+  const to = !on ? 0 : (mood === "yard" ? 0.55 : 0.38) * (record ? 0.8 : 1);
+  clearTimeout(pause);
+  if (record && on && band.ctx.state === "running") void record.play().catch(() => {});
+  else pause = setTimeout(() => record?.pause(), 1200);
   band.music.gain.cancelScheduledValues(now);
   band.music.gain.setTargetAtTime(to, now, 0.25);
 }
@@ -209,7 +245,20 @@ export function open(): () => void {
   n = 0;
   next = 0;
   level();
-  const look = () => (sound.blocked = ctx.state === "suspended");
+  const look = () => {
+    sound.blocked = ctx.state === "suspended";
+    level();
+  };
+  const file = new Audio();
+  file.loop = true;
+  api<string[]>("/api/music").then((all) => {
+    if (!all.length || !band || band.ctx !== ctx) return;
+    tracks.all = all.sort((a, b) => Number(b === THEME) - Number(a === THEME)); // the rest keeps its order
+    ctx.createMediaElementSource(file).connect(band.music);
+    record = file;
+    choose();
+    level();
+  }, () => {});
   const wake = () => void ctx.resume();
   ctx.onstatechange = look;
   setTimeout(look, 300); // a context allowed to play needs a moment to start
@@ -221,6 +270,9 @@ export function open(): () => void {
     removeEventListener("pointerdown", wake);
     removeEventListener("keydown", wake);
     ctx.onstatechange = null;
+    clearTimeout(pause);
+    file.pause();
+    record = undefined;
     void ctx.close();
     band = undefined;
     mood = "off";

@@ -2,7 +2,7 @@
   // One playable card. The kind shows in the silhouette, the icon and the label.
   import type { Snippet } from "svelte";
   import type { Card } from "./lib/game.gen";
-  import { t, type Key } from "./lib/i18n.svelte";
+  import { t, x, type Key } from "./lib/i18n.svelte";
 
   type Props = { card: Card; label?: string; fromDeck?: boolean; truth?: boolean; children?: Snippet };
   let { card, label, fromDeck = false, truth = false, children }: Props = $props();
@@ -16,9 +16,9 @@
 <div class={["card", card.kind]}>
   <span class="kind">
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d={icons[card.kind]} /></svg>
-    <span>{label ?? t(card.kind as Key)}</span>{#if card.value}<em>{card.value}</em>{/if}{#if fromDeck}<em>{t("fromDeck")}</em>{/if}
+    <span>{label ?? t(card.kind as Key)}</span>{#if card.value}<em>{x(card.value)}</em>{/if}{#if fromDeck}<em>{t("fromDeck")}</em>{/if}
   </span>
-  <p>{card.text}</p>
+  <p>{x(card.text)}</p>
   {#if truth}<strong class="truth">{t("itsTrue")}</strong>{/if}
   {@render children?.()}
 </div>

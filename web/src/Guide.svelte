@@ -2,7 +2,7 @@
   // The phone as a host: where we are in the round, who you are in it, what to do now
   // and what comes next.
   import type { PlayerView } from "./lib/game.gen";
-  import { t, type Key } from "./lib/i18n.svelte";
+  import { t, x, type Key } from "./lib/i18n.svelte";
 
   let { me }: { me: PlayerView } = $props();
   const table = $derived(me.table);
@@ -17,10 +17,11 @@
     if (table.phase === "speech") {
       if (table.speaker === me.you) {
         if (table.step >= 2) return [t("g_reply"), t("g_replyHow")];
-        return [t("g_speak"), t("g_speakHow", side === 0 ? table.thesis.text : table.thesis.against)];
+        return [t("g_speak"), t("g_speakHow", x(side === 0 ? table.thesis.text : table.thesis.against))];
       }
       if (side < 0) return [t("g_listen", speaker), t("g_listenHow")];
-      return table.step < (side === 0 ? 3 : 1) ? [t("g_soon"), t("g_soonHow", speaker)] : [t("g_spoke"), t("g_spokeHow", speaker)];
+      if (table.step === 0) return [t("g_soon"), t("g_soonHow", speaker)];
+      return side === 0 ? [t("g_soonReply"), t("g_soonReplyHow", speaker)] : [t("g_spoke"), t("g_spokeHow", speaker)];
     }
     if (!pending.includes(me.you)) {
       const last = table.round + 1 === table.rounds;
@@ -30,8 +31,10 @@
     if (table.phase === "cards") return [t("g_cards"), t(side < 0 ? "g_cardsJudge" : "g_cardsDebater")];
     if (table.phase === "vote") return side < 0 ? [t("g_vote"), t("g_voteHow")] : [t("g_judged"), t("g_judgedHow")];
     if (table.phase === "clues") {
-      const won = table.result?.winner === 1 ? table.thesis.against : table.thesis.text;
-      return [`${t("resolved")} ${won}`, me.clues > 0 ? t("g_clue", me.clues) : t("noClues")];
+      const won = x(table.result?.winner === 1 ? table.thesis.against : table.thesis.text);
+      const raised = t("raised", (table.result?.raised ?? []).map(x).join(", "));
+      const called = me.called === undefined ? "" : ` ${t(me.called ? "calledRight" : "calledWrong")}`;
+      return [`${t("resolved")} ${won}`, `${raised}.${called} ${me.clues > 0 ? t("g_clue", me.clues) : t("noClues")}`];
     }
     return [t("guessQ"), t("guessHint")];
   });
@@ -44,6 +47,8 @@
     </ol>
     <p class={["duty", side === 0 && "pro", side === 1 && "con"]}>{t(side < 0 ? "youJudge" : side === 0 ? "youPro" : "youCon")}</p>
   {/if}
-  <h2>{text[0]}</h2>
-  <p>{text[1]}</p>
+  {#key text[0]}
+    <h2 class="rise">{text[0]}</h2>
+    <p class="rise">{text[1]}</p>
+  {/key}
 </section>

@@ -3,7 +3,7 @@
   import Thesis from "../Thesis.svelte";
   import type { PlayerView } from "../lib/game.gen";
   import { avatar } from "../lib/people";
-  import { t } from "../lib/i18n.svelte";
+  import { t, x } from "../lib/i18n.svelte";
   import type { Room } from "../lib/net.svelte";
 
   type Props = { room: Room; me: PlayerView; marked: number[]; trickMarked: boolean; tricks: Record<string, string> };
@@ -12,23 +12,36 @@
   const side = $derived(table.debaters.indexOf(me.you));
   const speaking = $derived(table.speaker === me.you);
   const own = $derived((table.cards ?? []).filter((c) => c.side === side));
+  const reply = $derived(table.step >= 2);
+  // The four speeches go for, against, against, for: "against" is through first.
+  const through = $derived(side === 1 && table.step === 3);
+  const counted = $derived(me.counted ?? []);
+  const facts = $derived(own.filter((c) => c.kind === "fact" && !counted.includes(c.id)));
   const revealed = $derived(own.some((c) => c.kind === "modifier"));
 
   // Marks go to the server at once: if the time runs out, they still count.
   function mark(facts: number[], trick: boolean) {
     room.send({ type: "mark", facts, trick });
   }
-  const toggle = (id: number) => mark(marked.includes(id) ? marked.filter((x) => x !== id) : [...marked, id], trickMarked);
+  const toggle = (id: number) => mark(marked.includes(id) ? marked.filter((m) => m !== id) : [...marked, id], trickMarked);
 </script>
 
-{#each me.returned ?? [] as c (c.text)}<p class="muted">{t("returned", c.text)}</p>{/each}
+{#each me.returned ?? [] as c (c.text)}<p class="muted">{t("returned", x(c.text))}</p>{/each}
 {#if side < 0}
   <div class="portrait speaker">{@html avatar(room.state!.seats[table.speaker!].avatar)}</div>
-  <Thesis thesis={table.thesis} />
-{:else}
-  <Thesis thesis={table.thesis} />
+{/if}
+<Thesis thesis={table.thesis} />
+{#if side < 0}
+  <details>
+    <summary>{t("trickList")}</summary>
+    <ul>{#each Object.entries(tricks) as [name, text] (name)}<li><strong>{x(name)}.</strong> {x(text)}</li>{/each}</ul>
+  </details>
+{:else if !through}
+  {#if counted.length || me.tricked}
+    <p class="muted">{t("countedAlready", [counted.length ? t("countedFacts", counted.length) : "", me.tricked ? t("countedTrick") : ""].filter(Boolean).join(", "))}</p>
+  {/if}
   <div class="todo">
-    {#if me.modifier}
+    {#if me.modifier && !(revealed && reply)}
       <section>
         <h3>{t("mustSay")}</h3>
         <Card card={me.modifier} truth={revealed} />
@@ -36,12 +49,12 @@
         {#if speaking && !revealed}<button onclick={() => room.send({ type: "reveal" })}>{t("said")}</button>{/if}
       </section>
     {/if}
-    {#if own.some((c) => c.kind === "fact")}
+    {#if facts.length}
       <section>
         <h3>{t("markFacts")}</h3>
         <fieldset disabled={!speaking}>
           <legend class="hidden">{t("markFacts")}</legend>
-          {#each own.filter((c) => c.kind === "fact") as c (c.id)}
+          {#each facts as c (c.id)}
             <label class="check">
               {#if speaking}<input type="checkbox" checked={marked.includes(c.id)} onchange={() => toggle(c.id)} />{/if}
               <Card card={c} />
@@ -58,12 +71,12 @@
         <p>{t("obeyHow")}</p>
       </section>
     {/each}
-    {#if me.trick}
+    {#if me.trick && !me.tricked}
       <section>
         <h3>{t("yourTrick")} <small>{t("optional")}</small></h3>
         <div class="leaf trick">
-          <h3>{me.trick}</h3>
-          <p>{tricks[me.trick] ?? ""}</p>
+          <h3>{x(me.trick)}</h3>
+          <p>{x(tricks[me.trick] ?? "")}</p>
           {#if speaking}
             <label class="check">
               <input type="checkbox" checked={trickMarked} onchange={(e) => mark(marked, e.currentTarget.checked)} />
@@ -76,6 +89,6 @@
     {/if}
   </div>
   {#if speaking}
-    <button class="main" onclick={() => room.send({ type: "end", facts: marked, trick: trickMarked })}>{t("endSpeech")}</button>
+    <div class="dock"><button class="main" onclick={() => room.send({ type: "end", facts: marked, trick: trickMarked })}>{t("endSpeech")}</button></div>
   {/if}
 {/if}

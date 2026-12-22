@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { avatar } from "./lib/people";
+  import Yard from "./Yard.svelte";
   import { errorText, t } from "./lib/i18n.svelte";
+  import { choose, motion } from "./lib/motion.svelte";
   import { api, seen } from "./lib/net.svelte";
   import type { Listing } from "./lib/server.gen";
 
@@ -21,7 +22,7 @@
 
   async function openTable() {
     try {
-      go(`/tv/${(await api<{ code: string }>("/api/rooms", { seen: seen.list(), minutes })).code}`);
+      go(`/tv/${(await api<{ code: string }>("/api/rooms", { seen: seen.list(), minutes, still: !motion.rooms })).code}`);
     } catch (e) {
       error = errorText((e as Error).message);
     }
@@ -38,8 +39,8 @@
   }
 </script>
 
-<main class="narrow">
-  <div class="yard" aria-hidden="true">{#each ["hood", "bun", "mug", "dog"] as a (a)}<span class="portrait">{@html avatar(a)}</span>{/each}</div>
+<main class="narrow home">
+  <Yard people={["hood", "bun", "mug", "dog"].map((avatar) => ({ avatar }))} acts={["blink", "blink", "glance", "quirk", "quirk", "hello"]} />
   <h1>{t("title")}</h1>
   <p>{t("tagline")}</p>
 
@@ -62,7 +63,7 @@
     {/each}
   </section>
 
-  <section>
+  <section class="newroom">
     <h2>{t("newRoom")}</h2>
     <p class="muted">{t("makeTvHint")}</p>
     <label>
@@ -72,6 +73,8 @@
       </select>
     </label>
     <p class="muted">{t("moveTimeHint")}</p>
+    <label class="check"><input type="checkbox" checked={motion.rooms} onchange={(e) => choose("rooms", e.currentTarget.checked)} />{t("animations")}</label>
+    <p class="muted">{t("animationsHint")}</p>
     <button class="wide" onclick={openTable}>{t("makeTv")}</button>
   </section>
 </main>

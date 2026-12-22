@@ -22,11 +22,12 @@ func main() {
 	proxy := flag.Bool("trust-proxy", false, "take client addresses from X-Forwarded-For; only behind your own proxy")
 	domain := flag.String("domain", "", "serve this domain on ports 80 and 443 with a Let's Encrypt certificate")
 	certs := flag.String("certs", "certs", "folder for certificates")
+	music := flag.String("music", "music", "folder with background music for the TV: theme.mp3 and tracks for the rounds; without it a built-in tune plays")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	s := server.New(server.Config{TrustProxy: *proxy}, web.Handler())
+	s := server.New(server.Config{TrustProxy: *proxy, Music: *music}, web.Handler())
 	swept := make(chan struct{})
 	go func() { defer close(swept); s.Run(ctx) }()
 

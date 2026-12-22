@@ -1,3 +1,4 @@
+import { setRoom } from "./motion.svelte";
 import type { Move, State } from "./server.gen";
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
@@ -57,6 +58,7 @@ export class Room {
 
   close() {
     this.#closed = true;
+    setRoom();
     clearTimeout(this.#timer);
     this.#socket?.close();
     document.removeEventListener("visibilitychange", this.#wake);
@@ -91,6 +93,7 @@ export class Room {
       this.status = "online";
       clock.now = Date.now();
       this.deadline = clock.now + m.timeLeft;
+      setRoom(!m.still);
       this.state = m;
     };
     socket.onclose = (e) => {

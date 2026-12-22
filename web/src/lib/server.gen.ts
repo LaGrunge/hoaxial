@@ -43,6 +43,7 @@ export interface State {
   marked?: number /* int */[]; // facts the speaker has marked so far
   trickMarked?: boolean;
   paused: boolean;
+  still: boolean; // no animations on any screen
   timeLeft: number /* int64 */; // milliseconds
 }
 /**
@@ -84,6 +85,7 @@ television; phones join by code and get a secret token that keeps their seat.
 export interface Config {
   Timings: Timings;
   TrustProxy: boolean; // take the client address from the last X-Forwarded-For entry
+  Music: string; // folder with background music, may be missing
 }
 /**
  * Server is an http.Handler with all the rooms.
@@ -96,6 +98,7 @@ export interface Server {
 export interface NewRoom {
   seen: string[]; // cases already played at this television, oldest first
   minutes: number /* int */; // for every move, 0 means the default
+  still: boolean; // switch all animations off
 }
 /**
  * RoomInfo tells a phone whether it can join.

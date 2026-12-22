@@ -344,7 +344,7 @@ func fact(s Side, author int) tableCard {
 }
 
 func TestScoring(t *testing.T) {
-	mod := tableCard{Card: Card{Modifier, "mod", "Равенство"}, side: Pro, author: 0, inPlay: true}
+	mod := tableCard{Card: Card{Modifier, "", "mod", "Равенство"}, side: Pro, author: 0, inPlay: true}
 	g := fixed(t, table6, [2]string{"Милосердие", "Традиция"}, fact(Con, fromDeck), mod)
 	debate(t, g, [2][]int{}, [2]bool{true, true})
 	call := func(s Side, name string) *Call { return &Call{s, name} }
@@ -463,7 +463,7 @@ func TestBrokenComplicationPaysTheOpponent(t *testing.T) {
 func TestModifierRules(t *testing.T) {
 	g := newGame(t, 6, 1)
 	v := g.slot().thesis.Values
-	g.hands[0] = []Card{{Modifier, "same", v[Pro]}}
+	g.hands[0] = []Card{{Modifier, "", "same", v[Pro]}}
 	if err := g.PlayCard(0, 0, Pro); !errors.Is(err, ErrInvalid) {
 		t.Fatal("a modifier repeats the value of its side")
 	}
@@ -549,7 +549,7 @@ func TestClues(t *testing.T) {
 func TestFinale(t *testing.T) {
 	g := fixed(t, table6, [2]string{"Милосердие", "Традиция"})
 	g.scores = make([]Score, 6)
-	g.bets = []setupBet{{0, true}, {1, false}}
+	g.bets = []setupBet{{0, 0, 1, true}, {1, 0, 0, false}}
 	g.enter(PhaseGuess, g.everybody()...)
 	must(t, g.Guess(0, map[int]string{1: "Шовинист", 2: "Хиппи", 3: "Феминистка"}))
 	if err := g.Guess(1, map[int]string{1: "Шовинист"}); !errors.Is(err, ErrInvalid) {
@@ -561,6 +561,88 @@ func TestFinale(t *testing.T) {
 	}
 	if f := g.Table().Final; f == nil || !slices.Equal(f.Winners, []int{0}) {
 		t.Fatalf("%+v", f)
+	}
+}
+
+func TestFinaleExplainsEveryPoint(t *testing.T) {
+	eachMatch(t, 25, func(t *testing.T, n int, seed uint64) {
+		played, rounds := 0, 0
+		g := playRandom(t, n, seed, func(g *Game) {
+			if g.Phase() == PhaseClues && len(g.stories) > rounds {
+				rounds++
+				for _, c := range g.table {
+					if c.author != fromDeck {
+						played++
+					}
+				}
+			}
+		})
+		f := g.Table().Final
+		for p, gains := range f.Gains {
+			var sum Score
+			for _, x := range gains {
+				switch x.Path {
+				case Orator:
+					sum.Orator += x.Points
+				case Ideologue:
+					sum.Ideologue += x.Points
+				case Detective:
+					sum.Detective += x.Points
+				}
+			}
+			if sum != f.Scores[p] {
+				t.Fatalf("player %d: explained %+v, scored %+v", p, sum, f.Scores[p])
+			}
+		}
+		told := 0
+		for _, s := range f.Stories {
+			told += len(s.Cards)
+		}
+		if len(f.Stories) != len(g.rounds) || told != played {
+			t.Fatalf("%d stories, %d cards told, %d played", len(f.Stories), told, played)
+		}
+	})
+}
+
+func TestEverybodyGetsAnAward(t *testing.T) {
+	eachMatch(t, 25, func(t *testing.T, n int, seed uint64) {
+		g := playRandom(t, n, seed, func(*Game) {})
+		seen := map[string]bool{}
+		for p, a := range g.Table().Final.Awards {
+			if a.Code == "" || seen[a.Code] || a.About != nil && *a.About == p {
+				t.Fatalf("player %d: %+v", p, a)
+			}
+			seen[a.Code] = true
+		}
+	})
+	g := newGame(t, 8, 1) // nobody does anything
+	for g.Phase() != PhaseOver {
+		g.Timeout()
+	}
+	if a := g.Table().Final.Awards; len(a) != 8 || a[7].Code == "" {
+		t.Fatalf("%+v", a)
+	}
+}
+
+func TestVerdictIsComparedWithTheCourt(t *testing.T) {
+	for _, c := range set.cases {
+		for _, condemn := range []bool{false, true} {
+			th := c.thesis(condemn)
+			if c.Court == "" {
+				if th.court != nil {
+					t.Fatalf("%s: there was no decision", c.Name)
+				}
+				continue
+			}
+			want := map[string]string{"acquit": c.Acquit[0], "condemn": c.Condemn[0]}[c.Court]
+			if got := []string{th.Text, th.Against}[*th.court]; got != want {
+				t.Fatalf("%s: got %q, want %q", c.Name, got, want)
+			}
+		}
+	}
+	g := playRandom(t, 6, 2, func(*Game) {})
+	if v := g.Table(); v.Agreed > v.Compared || v.Compared > len(g.rounds) || v.Compared < len(g.rounds)-1 {
+		t.Fatalf("%d of %d", v.Agreed, v.Compared)
 	}
 }
 

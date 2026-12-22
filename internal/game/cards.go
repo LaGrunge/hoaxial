@@ -21,6 +21,7 @@ const (
 // Card is a playable card. Value is set for modifiers only.
 type Card struct {
 	Kind  Kind   `json:"kind"`
+	Name  string `json:"name"`
 	Text  string `json:"text"`
 	Value string `json:"value,omitempty"`
 }
@@ -52,7 +53,8 @@ type Thesis struct {
 	Against string    `json:"against"` // what is resolved if the thesis fails
 	Values  [2]string `json:"values"`  // indexed by Side
 	outcome string
-	acquits bool // the hero gains from the thesis
+	court   *Side // the side that won in real life, nil if neither
+	acquits bool  // the hero gains from the thesis
 }
 
 type caseCard struct {
@@ -62,6 +64,7 @@ type caseCard struct {
 	Condemn [2]string `json:"condemn"`
 	Story   string    `json:"story"`
 	Outcome string    `json:"outcome"`
+	Court   string    `json:"court"` // acquit, condemn or empty
 }
 
 func (c caseCard) thesis(condemn bool) Thesis {
@@ -69,7 +72,12 @@ func (c caseCard) thesis(condemn bool) Thesis {
 	if condemn {
 		pro, con = con, pro
 	}
-	return Thesis{c.Name, c.Story, c.Hero, pro[0], con[0], [2]string{pro[1], con[1]}, c.Outcome, !condemn}
+	t := Thesis{c.Name, c.Story, c.Hero, pro[0], con[0], [2]string{pro[1], con[1]}, c.Outcome, nil, !condemn}
+	if c.Court != "" {
+		court := sideIf((c.Court == "condemn") == condemn)
+		t.court = &court
+	}
+	return t
 }
 
 type cardSet struct {
@@ -109,6 +117,7 @@ func mustLoad(data []byte) cardSet {
 		Modifiers     [][3]string          `json:"modifiers"`
 		Complications map[string][]string  `json:"complications"`
 		Tricks        map[string]string    `json:"tricks"`
+		Names         map[string]string    `json:"names"` // by the text of a card
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		panic(fmt.Errorf("card set: %w", err))
@@ -125,16 +134,16 @@ func mustLoad(data []byte) cardSet {
 	}
 	for _, k := range slices.Sorted(maps.Keys(raw.Facts)) {
 		for _, t := range raw.Facts[k] {
-			s.cards[Fact] = append(s.cards[Fact], Card{Kind: Fact, Text: t})
+			s.cards[Fact] = append(s.cards[Fact], Card{Kind: Fact, Name: raw.Names[t], Text: t})
 		}
 	}
 	for _, k := range slices.Sorted(maps.Keys(raw.Complications)) {
 		for _, t := range raw.Complications[k] {
-			s.cards[Complication] = append(s.cards[Complication], Card{Kind: Complication, Text: t})
+			s.cards[Complication] = append(s.cards[Complication], Card{Kind: Complication, Name: raw.Names[t], Text: t})
 		}
 	}
 	for _, m := range raw.Modifiers {
-		s.cards[Modifier] = append(s.cards[Modifier], Card{Modifier, m[0], m[1]})
+		s.cards[Modifier] = append(s.cards[Modifier], Card{Modifier, raw.Names[m[0]], m[0], m[1]})
 	}
 	s.trickNames = slices.Sorted(maps.Keys(raw.Tricks))
 	return s

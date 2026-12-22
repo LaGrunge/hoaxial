@@ -26,6 +26,7 @@ type Result struct {
 	Tricks  [2]TrickResult `json:"tricks"`
 	Broken  [2]bool        `json:"broken"`
 	Outcome string         `json:"outcome"`
+	Court   *Side          `json:"court,omitempty"` // the side that won in real life
 }
 
 // raisedBy lists the values a side raises if it wins.
@@ -51,8 +52,48 @@ func (g *Game) wantsToLose(s Side) bool {
 	return g.attitude(p, g.raisedBy(s.Other())) > g.attitude(p, g.raisedBy(s))
 }
 
+// pay is the only way to change a score, so the finale can explain every point.
+func (g *Game) pay(p int, gain Gain) {
+	if gain.Points == 0 {
+		return
+	}
+	switch gain.Path {
+	case Orator:
+		g.scores[p].Orator += gain.Points
+	case Ideologue:
+		g.scores[p].Ideologue += gain.Points
+	case Detective:
+		g.scores[p].Detective += gain.Points
+	}
+	g.gains[p] = append(g.gains[p], gain)
+}
+
+// answer pays for a guess about another player.
+func (g *Game) answer(p, round int, why string, about int, right bool) {
+	points := -1
+	if right {
+		points = 1
+	}
+	g.pay(p, Gain{Round: round, Path: Detective, Why: why, Points: points, About: &about})
+}
+
+// story retells the round. Cards of the deck have no author and are left out.
+func (g *Game) story(winner Side) Story {
+	t := g.slot().thesis
+	s := Story{Resolved: t.Text, Debaters: g.slot().debaters, winner: winner}
+	if winner == Con {
+		s.Resolved = t.Against
+	}
+	for _, c := range g.table {
+		if c.author != fromDeck {
+			s.Cards = append(s.Cards, PlayedCard{c.Card, c.side, c.author})
+		}
+	}
+	return s
+}
+
 func (g *Game) finishRound() {
-	r := &Result{Outcome: g.slot().thesis.outcome}
+	r := &Result{Outcome: g.slot().thesis.outcome, Court: g.slot().thesis.court}
 	judges, broken := 0, [2]int{}
 	for p, b := range g.ballots {
 		if _, debater := g.sideOf(p); debater {
@@ -74,7 +115,7 @@ func (g *Game) finishRound() {
 			broken[s]++
 		}
 		if b.Setup != nil {
-			g.bets = append(g.bets, setupBet{p, g.wantsToLose(*b.Setup)})
+			g.bets = append(g.bets, setupBet{p, g.round, g.slot().debaters[*b.Setup], g.wantsToLose(*b.Setup)})
 		}
 	}
 	used, deckSide := [2]int{}, Pro
@@ -105,40 +146,50 @@ func (g *Game) finishRound() {
 		if b.Call == nil {
 			continue
 		}
-		if s := b.Call.Side; g.trickUsed[s] && g.tricks[s] == b.Call.Trick {
+		s := b.Call.Side
+		right := g.trickUsed[s] && g.tricks[s] == b.Call.Trick
+		if right {
 			r.Tricks[s].Hits++
-			g.scores[p].Detective++
-		} else {
-			g.scores[p].Detective--
 		}
+		g.answer(p, g.round, "call", g.slot().debaters[s], right)
 	}
 	for p := range g.names {
 		s, debater := g.sideOf(p)
 		if !debater {
-			g.scores[p].Ideologue += g.attitude(p, r.Raised)
+			for _, v := range r.Raised {
+				g.pay(p, Gain{Round: g.round, Path: Ideologue, Why: "judge", Points: g.roles[p].Attitude(v), Value: v})
+			}
 			continue
 		}
 		total := r.Speech[Pro] + r.Speech[Con]
+		g.tallies[p].speech += r.Speech[s]
 		honest := 3*r.Speech[s] >= total
 		if 2*r.Speech[s] > total {
-			g.scores[p].Orator += 2
+			g.pay(p, Gain{Round: g.round, Path: Orator, Why: "speech", Points: 2})
 		} else if honest {
-			g.scores[p].Orator++
+			g.pay(p, Gain{Round: g.round, Path: Orator, Why: "speech", Points: 1})
 		}
 		if g.trickUsed[s] {
 			r.Tricks[s].Name = g.tricks[s]
 			if 2*r.Tricks[s].Hits < len(g.names)-1 {
 				r.Tricks[s].Success = true
-				g.scores[p].Orator++
+				g.pay(p, Gain{Round: g.round, Path: Orator, Why: "trick", Points: 1})
 			}
 		}
 		for _, v := range r.Raised {
 			if a := g.roles[p].Attitude(v); a < 0 || honest {
-				g.scores[p].Ideologue += 2 * a
+				g.pay(p, Gain{Round: g.round, Path: Ideologue, Why: "debate", Points: 2 * a, Value: v})
 			}
 		}
 	}
+	if r.Court != nil {
+		g.compared++
+		if *r.Court == r.Winner {
+			g.agreed++
+		}
+	}
 	g.result, g.cluesSpent = r, 0
+	g.stories = append(g.stories, g.story(r.Winner))
 	g.enter(PhaseClues, g.everybody()...)
 }
 
@@ -151,19 +202,14 @@ func sideIf(pro bool) Side {
 
 // finish pays for bets and guesses.
 func (g *Game) finish() {
-	pay := func(p int, right bool) {
-		if right {
-			g.scores[p].Detective++
-		} else {
-			g.scores[p].Detective--
-		}
-	}
 	for _, b := range g.bets {
-		pay(b.player, b.right)
+		g.answer(b.player, b.round, "setup", b.about, b.right)
 	}
 	for p, guesses := range g.guesses {
-		for q, name := range guesses {
-			pay(p, g.roles[q].Name == name)
+		for q := range g.names {
+			if name, ok := guesses[q]; ok {
+				g.answer(p, g.round, "guess", q, g.roles[q].Name == name)
+			}
 		}
 	}
 	g.enter(PhaseOver)

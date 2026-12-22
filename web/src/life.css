@@ -1,0 +1,230 @@
+/* Acts of the people in the windows: lib/life.svelte.ts chooses who, when and for how long.
+   One unit inside a figure is a hundredth of it, so a pixel here grows with the window. */
+.still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
+.still .token { display: none; }
+
+.head, .arm, .clap, .balloon, .leaves, .tail, .scarf, .mug, .flap { transform-box: view-box; }
+.head { transform-origin: 50% 56%; }
+.arm { transform-origin: 22% 98%; }
+.clap { transform-origin: 20% 104%; }
+.balloon { transform-origin: 66% 84%; }
+.leaves { transform-origin: 16% 83%; }
+.scarf { transform-origin: 64% 65%; }
+.mug { transform-origin: 63% 80%; }
+.flap.left { transform-origin: 69% 58%; }
+.flap.right { transform-origin: 91% 58%; }
+.person .tail, .portrait .tail { transform-origin: 90% 84%; }
+.eye, .pet, .say, .mouth, .bird, .fish, .tune, .glasses, .pompom, .tongue, .bubbles, .paw, .prop, .steam { transform-box: fill-box; transform-origin: 50% 50%; }
+.prop, .bird { transform-origin: 50% 100%; }
+.arm, .clap, .say, .tune, .bubbles { visibility: hidden; }
+
+.tenant { position: absolute; inset: 0; }
+.tenant::before { content: ""; position: absolute; inset: 0; background: oklch(0.6 0.11 70); }
+.tenant svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stray { left: -9cqw; bottom: 0.25cqw; width: 6.6cqw; fill: var(--ink); stroke: var(--ink); }
+.stray svg { display: block; overflow: visible; }
+.stray .spot { fill: var(--lit); stroke: none; }
+.windows { z-index: 2; }
+.bulbs { inset: 5.4cqw 0 auto; display: flex; }
+.bulbs svg { width: 33.34%; fill: var(--lit); stroke: var(--ink); stroke-width: 2; overflow: visible; transform-origin: 50% 0; }
+.bulbs path { fill: none; }
+.greeting { position: absolute; z-index: 4; left: 58%; top: 3.2cqw; font: 800 1.5cqw / 1.1 var(--display); background: var(--leaf); color: var(--ink); border: 0.25cqw solid var(--ink); border-radius: 1.3cqw; padding: 0.12em 0.5em 0.22em; white-space: nowrap; transform-origin: 0 50%; }
+.greeting::after { content: ""; position: absolute; right: 100%; top: 0.35cqw; border: 0.55cqw solid transparent; border-right: 0.9cqw solid var(--ink); border-left: 0; }
+.vacant { background: var(--leaf); padding: 0.12em 0.6em; border-radius: 0.35cqw; font-weight: 700; }
+.plane { position: absolute; left: 5.6cqw; top: 3cqw; width: 3.6cqw; z-index: 4; pointer-events: none; }
+.plane svg { display: block; fill: var(--leaf); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; transform: scaleX(var(--flip)); }
+.scraps { inset: 0; z-index: 4; pointer-events: none; }
+.scraps i { position: absolute; top: -3cqw; width: 1.5cqw; height: 2.1cqw; background: var(--leaf); }
+.scraps i:nth-child(3n) { background: var(--lit); }
+.scraps i:nth-child(4n) { background: var(--sky); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .eye { transition: translate 0.3s ease-out; translate: calc(var(--lx, 0) * 1.6px) calc(var(--ly, 0) * 1.4px); }
+  .head { transition: translate 0.45s ease-out; translate: calc(var(--lx, 0) * 1.3px) calc(var(--ly, 0) * 0.8px); }
+
+  .pose svg { transform-origin: 50% 100%; animation: breathe calc(1.7s + var(--seat) * 0.11s) calc(var(--seat) * -0.7s) ease-in-out infinite alternate; }
+  .bulbs svg { animation: sway 3.4s ease-in-out infinite alternate; }
+  .bulbs svg:nth-child(2) { animation-duration: 4.1s; animation-delay: -2s; }
+  .speech .bulbs svg { animation-play-state: paused; }
+  .rays { animation: turn 40s linear infinite; }
+
+  /* Anybody. */
+  [data-act="blink"] .eye { animation: blink-eye var(--t) ease-in-out; }
+  [data-act="glance"] .eye { animation: glance var(--t) ease-in-out; }
+  [data-act="glance"] .head { animation: tilt var(--t) ease-in-out; }
+  [data-act="nod"] .head { animation: nod var(--t) ease-in-out; }
+  [data-act="yawn"] .head { animation: lean-back var(--t) ease-in-out; }
+  [data-act="yawn"] .eye { animation: shut var(--t) ease-in-out; }
+  [data-act="yawn"] .say { animation: yawn var(--t) ease-in-out; }
+  [data-act="tap"] .paw.right { animation: tap var(--t) ease-in-out; }
+  [data-act="tap"] .eye { animation: roll var(--t) ease-in-out; }
+  [data-act="gasp"] .pose { animation: recoil var(--t) cubic-bezier(0.2, 0.8, 0.4, 1); }
+  [data-act="gasp"] .eye { animation: wide var(--t) ease-out; }
+  [data-act="gasp"] .say { animation: gasp var(--t) ease-out; }
+  [data-act="jump"] .pose { animation: jump var(--t) ease-out; }
+
+  /* Speech. The mouth never keeps one rhythm. */
+  :is([data-act="talk"], [data-act="argue"], [data-act="chat"]) .say { animation: talk var(--t) linear; }
+  :is([data-act="talk"], [data-act="argue"], [data-act="chat"], [data-act="yawn"], [data-act="gasp"], [data-act="cheer"]) .mouth { animation: gone var(--t) step-end; }
+  :is([data-act="talk"], [data-act="chat"]) .head { animation: chatter var(--t) ease-in-out; }
+  [data-act="argue"] .head { animation: insist var(--t) ease-in-out; }
+  [data-act="argue"] svg > .arm { animation: explain var(--t) ease-in-out; }
+  [data-act="chat"] svg > .arm { animation: explain var(--t) ease-in-out; }
+  :is([data-act="argue"], [data-act="chat"], [data-act="hello"], [data-act="throw"]) .paw.left { animation: gone var(--t) step-end; }
+  [data-act="throw"] svg > .arm { animation: throw var(--t) ease-in-out; }
+
+  /* After the verdict and in the finale. */
+  [data-act="cheer"] .pose { animation: hops var(--t) ease-out; }
+  [data-act="cheer"] .arm { animation: hooray var(--t) ease-in-out; }
+  [data-act="cheer"] .paw { animation: gone var(--t) step-end; }
+  [data-act="cheer"] .say { animation: shout var(--t) ease-in-out; }
+  [data-act="sulk"] .head { animation: sulk var(--t) ease-in-out; }
+  [data-act="sulk"] .mouth { animation: frown var(--t) ease-in-out; }
+  [data-act="sulk"] .eye { animation: look-down var(--t) ease-in-out; }
+  [data-act="clap"] .folded { animation: gone var(--t) step-end; }
+  [data-act="clap"] .clap { animation: clap var(--t) ease-in-out; }
+  [data-act="clap"] .head { animation: chatter var(--t) ease-in-out; }
+
+  /* Windows. */
+  .tv [data-act="hello"] .curtain { animation: open 0.8s both; }
+  [data-act="hello"] svg > .arm { animation: wave var(--t) ease-in-out; }
+  [data-act="hello"] .head { animation: tilt var(--t) ease-in-out; }
+  [data-act="peep"] .curtain { animation: part var(--t) ease-in-out; }
+  [data-act="peep"] .eye { animation: glance var(--t) ease-in-out; }
+
+  /* A habit of each character. */
+  [data-act="quirk"] .mug { animation: sip var(--t) ease-in-out; }
+  [data-act="quirk"] .steam { animation: steam var(--t) ease-in-out; }
+  [data-act="quirk"] .tail { animation: wag var(--t) ease-in-out; }
+  [data-act="quirk"] .ear { animation: twitch var(--t) ease-in-out; transform-box: fill-box; transform-origin: 0 100%; }
+  [data-act="quirk"] .pet { animation: blink-eye calc(var(--t) / 4) calc(var(--t) / 5) ease-in-out; }
+  [data-act="quirk"] .glasses { animation: slip var(--t) ease-in-out; }
+  [data-act="quirk"] .tune { animation: tune var(--t) ease-out; }
+  [data-act="quirk"] .head:has(~ .prop .tune) { animation: groove var(--t) ease-in-out; }
+  [data-act="quirk"] .leaves { animation: rustle var(--t) ease-in-out; }
+  [data-act="quirk"] .bird { animation: bird var(--t) ease-in-out; }
+  [data-act="quirk"] .flap { animation: flap var(--t) ease-in-out; }
+  [data-act="quirk"] .tongue { animation: pant calc(var(--t) / 8) ease-in-out 8; transform-origin: 50% 0; }
+  [data-act="quirk"] .scarf { animation: rustle var(--t) ease-in-out; }
+  [data-act="quirk"] .pompom { animation: jiggle var(--t) ease-in-out; }
+  [data-act="quirk"] .fish { animation: swim var(--t) ease-in-out; }
+  [data-act="quirk"] .bubbles { animation: bubbles var(--t) ease-in; }
+  [data-act="quirk"] .balloon { animation: float var(--t) ease-in-out; }
+  [data-act="quirk"] .after .prop, .curtained.big.open .prop { animation: jiggle 1.4s 0.5s ease-in-out; }
+
+  /* Free windows. */
+  .tenant::before { opacity: 0; }
+  [data-act="lamp"] .tenant::before { animation: lamp var(--t) linear; }
+  [data-act="lamp"] .walker { animation: walk-by var(--t) linear both; }
+  [data-act="spy"] .curtain { animation: spy var(--t) ease-in-out; }
+  [data-act="spy"] .gaze { animation: peer var(--t) ease-in-out both; }
+  [data-act="spy"] .eye, [data-act="cat"] .tenant .eye { animation: blink-eye 0.26s calc(var(--t) * 0.55) ease-in-out; }
+  [data-act="cat"] .tenant::before, [data-act="water"] .tenant::before { animation: lamp var(--t) linear; }
+  [data-act="cat"] .tenant::before { background: var(--lit); }
+  [data-act="cat"] .sitter { animation: sit var(--t) ease-in-out both; }
+  [data-act="cat"] .tenant .tail { transform-origin: 62% 98%; animation: wag calc(var(--t) / 2) ease-in-out 2; }
+  [data-act="cat"] .tenant .head { transform-origin: 50% 66%; animation: tilt var(--t) ease-in-out; }
+  [data-act="pigeon"] .flier { animation: fly-in var(--t) ease-in-out both; }
+  [data-act="pigeon"] .wing { transform-box: fill-box; transform-origin: 20% 50%; animation: wing var(--t) linear; }
+  [data-act="pigeon"] .peck { transform-origin: 78px 70px; animation: peck var(--t) ease-in-out; }
+  [data-act="water"] .tenant svg { animation: sit var(--t) ease-in-out both; }
+  [data-act="water"] .can { transform-origin: 140px 35px; animation: pour var(--t) ease-in-out both; }
+  [data-act="water"] .drops { animation: gate var(--t) step-end both; }
+  [data-act="water"] .drops circle { animation: drops 0.5s linear infinite; }
+  [data-act="water"] .flower { transform-origin: 63px 74px; animation: grow var(--t) ease-in-out both; }
+  .plane { animation: glide 1.6s cubic-bezier(0.3, 0.2, 0.6, 1) both; }
+
+  .stray { animation: stroll 15s linear both; }
+  .stray .tail { transform-origin: 28px 28px; transform-box: view-box; animation: wag 1.8s ease-in-out infinite; }
+  .stray .leg { transform-box: fill-box; transform-origin: 50% 0; animation: step 0.36s ease-in-out infinite alternate; }
+  .stray .leg.b { animation-direction: alternate-reverse; }
+
+  /* The stamp shakes the house, a parcel of votes makes the winner jump. */
+  .tv.clues .board { animation: jolt 0.5s 2.2s ease-out; }
+  .tv.clues .bulbs { animation: jolt 0.7s 2.2s ease-out; }
+  .box.won { animation: jolt 0.5s 2.75s ease-out reverse; }
+  .greeting { animation: bubble 3.5s linear both; }
+  .scraps i { animation: scrap calc(3.4s + var(--n) * 0.13s) calc(var(--d) * 1s + var(--n) * 0.05s) linear both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .greeting { animation: hold 3.5s linear both; }
+}
+
+@keyframes breathe { to { transform: scale(1.004, 1.018) } }
+@keyframes sway { from { transform: skewX(-3deg) } to { transform: skewX(3deg) } }
+@keyframes turn { to { transform: rotate(1turn) } }
+@keyframes gone { from { visibility: hidden } }
+
+@keyframes blink-eye { 40%, 60% { transform: scaleY(0.1) } }
+@keyframes glance { 0%, 100% { translate: 0 } 14%, 42% { translate: -2px 0 } 58%, 86% { translate: 2px 0 } }
+@keyframes tilt { 0%, 100% { transform: none } 16%, 42% { transform: rotate(-4deg) } 60%, 84% { transform: rotate(4deg) } }
+@keyframes nod { 22%, 62% { transform: translateY(3px) } 42% { transform: translateY(-1px) } }
+@keyframes lean-back { 25%, 70% { transform: rotate(-7deg) translateY(-2px) } }
+@keyframes shut { 22%, 74% { transform: scaleY(0.12) } }
+@keyframes yawn { 0% { visibility: visible; transform: scale(0.6, 0.2) } 30%, 66% { transform: scale(1.15, 2.1) } 100% { visibility: visible; transform: scale(0.6, 0.2) } }
+@keyframes tap { 0%, 100% { transform: none } 10%, 26%, 42%, 66%, 82% { transform: translateY(-5px) rotate(-10deg) } 18%, 34%, 52%, 58%, 74%, 90% { transform: none } }
+@keyframes roll { 15%, 85% { translate: 1.8px -1.4px } }
+@keyframes recoil { 12% { transform: translateY(-3%) scale(0.95) } 20%, 70% { transform: translateY(-1%) scale(0.95) } }
+@keyframes wide { 12%, 72% { transform: scale(1.7) } }
+@keyframes gasp { 0% { visibility: visible; transform: scale(0.4) } 12%, 72% { transform: scale(0.8, 1.5) } 100% { visibility: visible; transform: scale(0.6, 0.3) } }
+@keyframes jump { 25% { transform: translateY(-9%) } 52% { transform: none } 70% { transform: translateY(-2.5%) } }
+
+@keyframes talk {
+  0% { visibility: visible; transform: scale(0.7, 0.3) } 5% { transform: scale(1, 1.1) } 11% { transform: scale(0.8, 0.35) } 16% { transform: scale(0.75, 1.3) } 24% { transform: scale(1.05, 0.5) }
+  30% { transform: scale(0.95, 1.2) } 35% { transform: scale(0.8, 0.25) } 46% { transform: scale(0.8, 0.25) } 51% { transform: scale(1.1, 1) } 57% { transform: scale(0.7, 0.5) } 63% { transform: scale(0.7, 1.4) }
+  72% { transform: scale(1, 0.4) } 78% { transform: scale(1, 1.2) } 86% { transform: scale(0.85, 0.3) } 92% { transform: scale(1, 0.8) } 100% { visibility: visible; transform: scale(0.7, 0.2) }
+}
+@keyframes chatter { 18% { transform: translateY(1.2px) rotate(1.5deg) } 40% { transform: rotate(-1.5deg) } 63% { transform: translateY(1.5px) } 82% { transform: rotate(1.8deg) } }
+@keyframes insist { 20%, 34% { transform: rotate(-4deg) } 27%, 50% { transform: rotate(-3deg) translateY(2.5px) } 74% { transform: rotate(2deg) } }
+@keyframes explain { 0% { visibility: visible; transform: translateY(60px) } 16% { transform: rotate(-6deg) } 27% { transform: rotate(13deg) } 36% { transform: rotate(-4deg) } 50% { transform: rotate(13deg) } 62%, 76% { transform: rotate(-9deg) translateY(-3px) } 100% { visibility: visible; transform: translateY(60px) } }
+@keyframes wave { 0%, 14% { visibility: visible; transform: translateY(60px) } 28% { transform: rotate(-14deg) } 40% { transform: rotate(12deg) } 52% { transform: rotate(-14deg) } 64% { transform: rotate(12deg) } 78% { transform: rotate(-8deg) } 100% { visibility: visible; transform: translateY(60px) } }
+@keyframes throw { 0% { visibility: visible; transform: translateY(50px) } 32% { transform: rotate(-22deg) } 48% { transform: rotate(26deg) translateY(-3px) } 66% { transform: rotate(20deg) } 100% { visibility: visible; transform: translateY(60px) } }
+
+@keyframes hops { 0%, 26%, 52%, 78%, 100% { transform: none } 13%, 39% { transform: translateY(-10%) } 65% { transform: translateY(-7%) } }
+@keyframes hooray { 0% { visibility: visible; transform: translateY(60px) } 10%, 26%, 52%, 74% { transform: rotate(-12deg) translateY(-2px) } 18%, 39%, 64%, 84% { transform: rotate(10deg) translateY(-4px) } 100% { visibility: visible; transform: translateY(60px) } }
+@keyframes shout { 0% { visibility: visible; transform: scale(0.6, 0.3) } 8%, 30%, 60% { transform: scale(1.2, 1.5) } 20%, 45%, 75% { transform: scale(1.1, 0.8) } 100% { visibility: visible; transform: scale(0.7, 0.3) } }
+@keyframes sulk { 18%, 80% { transform: rotate(8deg) translateY(3.5px) } 45%, 55% { transform: rotate(5deg) translateY(4.5px) } }
+@keyframes frown { 16%, 84% { transform: scaleY(-1) } }
+@keyframes look-down { 14%, 84% { translate: 0 1.8px } }
+@keyframes clap {
+  0% { visibility: visible; transform: translateY(50px) } 9%, 23%, 37%, 51%, 65%, 79% { transform: rotate(-13deg) } 16%, 30%, 44%, 58%, 72%, 86% { transform: rotate(3deg) } 100% { visibility: visible; transform: translateY(50px) }
+}
+
+@keyframes part { 0%, 100% { transform: scaleX(2.32) } 22%, 76% { transform: scaleX(1.7) skewY(calc(var(--s) * -1.5deg)) } }
+@keyframes sip { 25%, 32% { transform: translate(-9px, -25px) rotate(-6deg) } 45%, 58% { transform: translate(-9px, -28px) rotate(-26deg) } 85%, 100% { transform: none } }
+@keyframes steam { 0% { opacity: 1 } 15%, 70% { opacity: 0 } 71% { opacity: 0; transform: translateY(5px) } 100% { opacity: 1 } }
+@keyframes wag { 0%, 100% { transform: none } 20%, 65% { transform: rotate(-13deg) } 42%, 85% { transform: rotate(9deg) } }
+@keyframes twitch { 8%, 20%, 60% { transform: rotate(22deg) } 14%, 27%, 68% { transform: none } }
+@keyframes slip { 40%, 58% { transform: translateY(5px) rotate(4deg) } 68% { transform: translateY(-1.5px) } 76% { transform: none } }
+@keyframes tune { 0% { visibility: visible; opacity: 0; transform: translateY(14px) rotate(-14deg) } 25% { opacity: 1; transform: rotate(12deg) } 60% { opacity: 1; transform: translateY(-12px) rotate(-10deg) } 100% { visibility: visible; opacity: 0; transform: translateY(-26px) rotate(10deg) } }
+@keyframes groove { 12%, 37%, 62%, 87% { transform: rotate(-6deg) } 25%, 50%, 75% { transform: rotate(6deg) } }
+@keyframes rustle { 15% { transform: rotate(-9deg) } 35% { transform: rotate(8deg) } 55% { transform: rotate(-5deg) } 76% { transform: rotate(3deg) } }
+@keyframes bird { 0%, 100% { transform: none } 8% { transform: translate(-3px, -7px) } 16% { transform: translate(-6px, 0) } 26% { transform: translate(-6px, 0) scaleX(-1) } 40%, 56% { transform: translate(-6px, 0) scaleX(-1) rotate(20deg) } 48%, 64% { transform: translate(-6px, 0) scaleX(-1) } 72% { transform: translate(-6px, 0) } 82% { transform: translate(-3px, -7px) } 90% { transform: none } }
+@keyframes flap { 8%, 24%, 60% { transform: rotate(-24deg) } 16%, 32%, 68% { transform: none } }
+@keyframes pant { 50% { transform: scaleY(1.5) } }
+@keyframes jiggle { 15%, 45% { transform: rotate(-7deg) translateY(-2px) } 30%, 62% { transform: rotate(6deg) } 80% { transform: rotate(-2deg) } }
+@keyframes swim { 0%, 100% { transform: none } 20% { transform: translate(-3px, 1px) } 27% { transform: translate(-3px, 1px) scaleX(-1) } 55% { transform: translate(4px, -2px) scaleX(-1) } 78% { transform: translate(3px, 3px) scaleX(-1) } 85% { transform: translate(3px, 3px) } }
+@keyframes bubbles { 0%, 15% { visibility: visible; opacity: 0; transform: none } 25% { opacity: 1 } 60% { opacity: 1 } 75%, 100% { visibility: visible; opacity: 0; transform: translateY(-12px) } }
+@keyframes float { 20% { transform: rotate(-7deg) } 50% { transform: rotate(5deg) } 76% { transform: rotate(-3deg) } }
+
+@keyframes lamp { 0%, 2%, 95%, 100% { opacity: 0 } 3%, 4% { opacity: 0.8 } 5%, 7% { opacity: 0.2 } 8%, 94% { opacity: 1 } }
+@keyframes walk-by { 0%, 10% { transform: translateX(-125px) } 24% { transform: translate(-80px, -3px) } 32% { transform: translate(-50px, 0) } 40% { transform: translate(-25px, -3px) } 47%, 62% { transform: none } 70% { transform: translate(28px, -3px) } 78% { transform: translate(60px, 0) } 92%, 100% { transform: translateX(130px) } }
+@keyframes spy { 0%, 100% { transform: scaleX(0.7) } 14%, 24% { transform: scaleX(2.32) } 34%, 74% { transform: scaleX(1.72) skewY(calc(var(--s) * -1.5deg)) } 82%, 90% { transform: scaleX(2.32) } }
+@keyframes peer { 0%, 26% { opacity: 0; transform: translateY(8px) } 34% { opacity: 1; transform: none } 46% { transform: translateX(-6px) } 54%, 62% { transform: translateX(6px) } 72% { opacity: 1; transform: none } 82%, 100% { opacity: 0; transform: translateY(8px) } }
+@keyframes sit { 0% { transform: translateY(100px) } 14% { transform: translateY(-7px) } 20%, 86% { transform: none } 100% { transform: translateY(100px) } }
+@keyframes fly-in { 0% { transform: translate(-150px, -70px) rotate(12deg) } 16% { transform: translate(-30px, -24px) rotate(-6deg) } 22%, 74% { transform: none } 80% { transform: translate(12px, -14px) rotate(-14deg) } 100% { transform: translate(150px, -100px) rotate(-14deg) } }
+@keyframes wing { 0%, 6%, 12%, 18%, 78%, 84%, 90%, 96% { transform: scaleY(-1.1) } 3%, 9%, 15%, 22%, 74%, 81%, 87%, 93%, 100% { transform: none } }
+@keyframes peck { 30%, 36%, 48%, 60%, 100% { transform: none } 33%, 39%, 57% { transform: rotate(38deg) } 45% { transform: rotate(-8deg) } }
+@keyframes pour { 0%, 18% { transform: translateX(90px) } 30% { transform: none } 36%, 66% { transform: rotate(-20deg) } 72% { transform: none } 84%, 100% { transform: translateX(90px) } }
+@keyframes gate { 0%, 68% { visibility: hidden } 36% { visibility: visible } }
+@keyframes drops { from { transform: translateY(6px); opacity: 1 } to { transform: translateY(26px); opacity: 0 } }
+@keyframes grow { 0%, 34% { transform: scale(0.82) rotate(-7deg) } 74%, 100% { transform: scale(1.08) } }
+@keyframes glide {
+  from { transform: translate(calc(var(--x1) * 16.4cqw), calc(var(--y1) * 12.1cqw)) rotate(calc(var(--flip) * -16deg)); }
+  50% { transform: translate(calc((var(--x1) + var(--x2)) * 8.2cqw), calc((var(--y1) + var(--y2)) * 6.05cqw - 3cqw)) rotate(calc(var(--flip) * 4deg)); }
+  to { transform: translate(calc(var(--x2) * 16.4cqw), calc(var(--y2) * 12.1cqw)) rotate(calc(var(--flip) * 18deg)); }
+}
+@keyframes stroll { to { transform: translateX(118cqw) } }
+@keyframes step { from { transform: rotate(-22deg) } to { transform: rotate(22deg) } }
+@keyframes jolt { 18% { transform: translateY(0.7cqw) } 42% { transform: translateY(-0.4cqw) } 66% { transform: translateY(0.2cqw) } }
+@keyframes scrap { from { transform: none } 30% { transform: translate(2cqw, 17cqw) rotate(200deg) } 60% { transform: translate(-1cqw, 34cqw) rotate(330deg); opacity: 1 } to { transform: translate(2cqw, 56cqw) rotate(560deg); opacity: 0 } }

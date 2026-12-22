@@ -1,7 +1,7 @@
 <script lang="ts">
   import Thesis from "../Thesis.svelte";
   import type { Ballot, PlayerView } from "../lib/game.gen";
-  import { t, type Key } from "../lib/i18n.svelte";
+  import { t, x, type Key } from "../lib/i18n.svelte";
   import type { Room } from "../lib/net.svelte";
 
   let { room, me, tricks }: { room: Room; me: PlayerView; tricks: Record<string, string> } = $props();
@@ -42,7 +42,7 @@
 
 {#if judge}
   <Thesis thesis={table.thesis} />
-  {@render tokens(t("verdictQ"), t("secretVote"), [table.thesis.text, table.thesis.against], "verdict", verdict, (n) => (verdict = n))}
+  {@render tokens(t("verdictQ"), t("secretVote"), [x(table.thesis.text), x(table.thesis.against)], "verdict", verdict, (n) => (verdict = n))}
   {@render tokens(t("speechQ"), t("openVote"), [0, 1].map((k) => `${t(sides[k])}: ${table.players[table.debaters[k]]}`), "speech", speech, (n) => (speech = n))}
 {/if}
 
@@ -62,7 +62,7 @@
     {#each Object.entries(tricks) as [name, text] (name)}
       <label class="check">
         <input type="radio" name="trick" value={name} bind:group={trick} />
-        <span><strong>{name}.</strong> {text}</span>
+        <span><strong>{x(name)}.</strong> {x(text)}</span>
       </label>
     {/each}
   {/if}
@@ -82,10 +82,12 @@
   {#each (table.cards ?? []).filter((c) => c.kind === "complication") as c (c.id)}
     <label class="check leaf">
       <input type="checkbox" value={c.side} bind:group={broken} />
-      <span><small>{table.players[table.debaters[c.side]]}. {t("brokenQ")}</small>{c.text}</span>
+      <span><small>{table.players[table.debaters[c.side]]}. {t("brokenQ")}</small>{x(c.text)}</span>
     </label>
   {/each}
 {/if}
 
-<button class="main" disabled={!ready} onclick={send}>{t(judge ? "vote" : "done")}</button>
-{#if !ready}<p class="muted">{t("chooseBoth")}</p>{/if}
+<div class="dock">
+  {#if !ready}<p>{t("chooseBoth")}</p>{/if}
+  <button class="main" disabled={!ready} onclick={send}>{t(judge ? "vote" : "done")}</button>
+</div>

@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import Clock from "./Clock.svelte";
   import Finale from "./Finale.svelte";
   import Guide from "./Guide.svelte";
   import Intro from "./Intro.svelte";
+  import Win from "./Win.svelte";
   import Status from "./Status.svelte";
   import CardsMove from "./moves/Cards.svelte";
   import CluesMove from "./moves/Clues.svelte";
@@ -11,9 +12,13 @@
   import SpeechMove from "./moves/Speech.svelte";
   import VoteMove from "./moves/Vote.svelte";
   import Thesis from "./Thesis.svelte";
+  import Yard from "./Yard.svelte";
+  import type { Finding } from "./lib/game.gen";
   import type { CardInfo } from "./lib/server.gen";
-  import { errorText, lang, t, type Key } from "./lib/i18n.svelte";
-  import { avatar, quip, roleFigure } from "./lib/people";
+  import { errorText, t, x, type Key, quote } from "./lib/i18n.svelte";
+  import { idle, length, Life } from "./lib/life.svelte";
+  import { choose, motion, skipScenes } from "./lib/motion.svelte";
+  import { avatar, roleFigure } from "./lib/people";
   import { api, Room, seat } from "./lib/net.svelte";
 
   let { code, token, go }: { code: string; token: string; go: (to: string) => void } = $props();
@@ -46,6 +51,19 @@
     if (stage) scrollTo(0, 0);
   });
 
+  // What the clue has told is shown at once, not only in the notebook.
+  const fresh = $derived.by(() => {
+    const f = me?.findings?.at(-1);
+    const round = table?.phase === "cards" ? table.round - 1 : table?.phase === "clues" ? table.round : -1;
+    return f?.round === round ? f : undefined;
+  });
+
+  // The table waits for me: buzz where the phone can.
+  const myMove = $derived(pending && stage);
+  $effect(() => {
+    if (myMove && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(180);
+  });
+
   // Keep the screen awake during the match, where the browser allows it.
   $effect(() => {
     if (!table) return;
@@ -63,6 +81,17 @@
     };
   });
 
+  // The lobby: you wave when you come in, then everybody fidgets a little.
+  const life = new Life();
+  onMount(() => idle(life, () => (table ? [] : (s?.seats.map((_, i) => i) ?? [])), ["blink", "glance", "quirk", "quirk", "hello"]));
+  let first = true;
+  $effect(() => {
+    if (!s || !first) return;
+    first = false;
+    if (table) void tick().then(skipScenes);
+    else if (s.you !== undefined) life.cue(s.you, "hello", 350);
+  });
+
   function leave() {
     room.send({ type: "leave" });
     seat.drop(code);
@@ -70,21 +99,26 @@
   }
 </script>
 
+{#snippet finding(f: Finding)}
+  {#if f.card}{quote(x(f.card.text))} {t("playedBy", table!.players[f.author!])}
+  {:else}{table!.players[f.voter!]}. {t("votedAs", (f.votes ?? []).map((v) => `${x(v.values[0])} ${v.tokens[0]}:${v.tokens[1]} ${x(v.values[1])}`).join("; "))}{/if}
+{/snippet}
+
 <Status {room} {go} />
 {#if s && room.status !== "gone" && room.status !== "no_seat"}
   <main class="narrow">
     {#if room.error}<p class="error" role="alert">{errorText(room.error)}</p>{/if}
-    {#if s.you !== undefined}
-      <p class="me"><span class="portrait">{@html avatar(s.seats[s.you].avatar)}</span>{s.seats[s.you].name}{#if table}<span>{t("room", code)}</span>{/if}</p>
+    {#if s.you !== undefined && (!table || meeting)}
+      <p class="me"><span class="portrait">{@html avatar(s.seats[s.you].avatar)}</span>{s.seats[s.you].name}</p>
     {/if}
     {#if !me || !table}
       <h1>{t("room", code)}</h1>
       <ul class="seats">
         {#each s.seats as p, i (p.name)}
           <li class={{ off: !p.online }}>
-            <span class="portrait">{@html avatar(p.avatar)}</span>
+            <span class="portrait" data-act={life.acts[i]} style:--t={`${length(life.acts[i])}ms`}>{@html avatar(p.avatar)}</span>
             <span>
-              {p.name}{#if i === s.you}, {t("you")}{/if}{#if i === s.host}, {t("host")}{/if}{#if !p.online}, {t("offline")}{/if}
+              {p.name}<small>{[i === s.you && t("itsYou"), i === s.host && t("host"), !p.online && t("offline")].filter(Boolean).join(", ")}</small>
             </span>
             {#if isHost && i !== s.you}<button onclick={() => room.send({ type: "kick", player: i })}>{t("kick")}</button>{/if}
           </li>
@@ -100,6 +134,9 @@
       {:else}
         <p>{t("waitHost", s.seats[s.host].name)}</p>
       {/if}
+      {#if motion.room}
+        <label class="check"><input type="checkbox" checked={motion.own} onchange={(e) => choose("own", e.currentTarget.checked)} />{t("animationsOwn")}</label>
+      {/if}
       <div class="leaf howto">
         <h3>{t("howToPlay")}</h3>
         <ol><li>{t("h1")}</li><li>{t("h2")}</li><li>{t("h3")}</li><li>{t("h4")}</li></ol>
@@ -109,12 +146,12 @@
       <Intro role={me.role} done={introduced} />
     {:else}
       <header>
-        <p>{t("round", table.round + 1, table.rounds)}</p>
+        <p class="me"><span class="portrait">{@html avatar(s.seats[me.you].avatar)}</span><b>{me.table.players[me.you]}</b><small>{t("round", table.round + 1, table.rounds)}</small></p>
         {#if table.phase !== "over"}<Clock {room} />{/if}
       </header>
 
       {#if table.phase === "over"}
-        <div class="leaf"><Finale {table} /></div>
+        <div class="leaf"><Finale {table} you={me.you} /></div>
         {#if isHost}<button class="main" onclick={() => room.send({ type: "again" })}>{t("again")}</button>{/if}
       {:else}
 
@@ -122,11 +159,26 @@
           <p class="banner">{t("paused")}</p>
         {:else}
           <Guide {me} />
-          {#key `${table.phase}${table.round}${table.step}`}
+          {#if fresh}<p class="fresh"><strong>{t("yourClue")}</strong> {@render finding(fresh)}</p>{/if}
+          <section class="role">
+            <button class={["curtained", "strip", roleShown && "open"]} aria-expanded={roleShown} onclick={() => (roleShown = !roleShown)}>
+              <span class="portrait">{#if roleShown}{@html roleFigure(me.role.name)}{/if}<i></i><i></i></span>
+              <span><b>{roleShown ? x(me.role.name) : t("role")}</b><small>{roleShown ? t("closeCurtain") : t("roleHelp")}</small></span>
+            </button>
+            {#if roleShown}
+              <div class="leaf">
+                {#if table.phase !== "clues" && table.phase !== "guess"}<p><strong>{t(`wish${me.wish}` as Key)}</strong></p>{/if}
+                <p>{t("loves", me.role.loves.map(x).join(", "))}<br />{t("hates", me.role.hates.map(x).join(", "))}</p>
+              </div>
+            {/if}
+          </section>
+          {#key `${table.phase}${table.round}${table.step}${pending}`}
+            <div class="stage">
             {#if table.phase === "speech"}
               <SpeechMove {room} {me} marked={s.marked ?? []} trickMarked={s.trickMarked ?? false} tricks={box.tricks} />
             {:else if !pending}
-              {#if table.phase !== "guess"}<Thesis thesis={table.thesis} />{/if}
+              <Yard people={s.seats.map((p, i) => ({ avatar: p.avatar, done: !(table.pending ?? []).includes(i) }))} acts={["blink", "tap", "yawn", "quirk", "glance"]} />
+              {#if table.phase !== "guess"}<Thesis thesis={table.thesis} won={table.phase === "clues" ? table.result?.winner : undefined} />{/if}
             {:else if table.phase === "cards"}
               <CardsMove {room} {me} />
             {:else if table.phase === "vote"}
@@ -136,19 +188,10 @@
             {:else if table.phase === "guess"}
               <GuessMove {room} {me} roles={box.roles} />
             {/if}
+            </div>
           {/key}
         {/if}
 
-        <section class="role">
-          <button class={["curtained", roleShown && "open"]} aria-expanded={roleShown} onclick={() => (roleShown = !roleShown)}>
-            <span class="portrait">{#if roleShown}{@html roleFigure(me.role.name)}{/if}<i></i><i></i></span>
-            <span><b>{roleShown ? me.role.name : t("role")}</b><small>{roleShown ? `«${quip(me.role.name, lang.now)}»` : t("peek")}</small><u>{t(roleShown ? "closeCurtain" : "openCurtain")}</u></span>
-          </button>
-          {#if roleShown}
-            <p>{t("loves", me.role.loves.join(", "))}<br />{t("hates", me.role.hates.join(", "))}</p>
-            {#if table.phase !== "clues" && table.phase !== "guess"}<p>{t(`wish${me.wish}` as Key)}</p>{/if}
-          {/if}
-        </section>
 
         {#if me.findings?.length}
           <details open={table.phase === "guess"}>
@@ -156,11 +199,7 @@
             <ul>
               {#each me.findings as f, i (i)}
                 <li>
-                  {#if f.card}
-                    {t("round", f.round + 1, table.rounds)}: «{f.card.text}», {t("playedBy", table.players[f.author!])}
-                  {:else}
-                    {table.players[f.voter!]}. {t("votedAs", (f.votes ?? []).map((v) => `${v.values[0]} ${v.tokens[0]}:${v.tokens[1]} ${v.values[1]}`).join("; "))}
-                  {/if}
+                  {t("round", f.round + 1, table.rounds)}: {@render finding(f)}
                 </li>
               {/each}
             </ul>
@@ -168,12 +207,7 @@
         {/if}
         <details>
           <summary>{t("howToWin")}</summary>
-          <div class="leaf">
-            <p>{t("winHow")}</p>
-            <p><strong>{t("orator")}.</strong> {t("winOrator")}</p>
-            <p><strong>{t("ideologue")}.</strong> {t("winIdeologue")}</p>
-            <p><strong>{t("detective")}.</strong> {t("winDetective")}</p>
-          </div>
+          <Win />
         </details>
         {#if isHost}
           <details>

@@ -58,6 +58,7 @@ type member struct {
 type Room struct {
 	code  string
 	owner string // address that created the room
+	still bool   // no animations on any screen of the room
 	t     Timings
 
 	mu       sync.Mutex
@@ -100,6 +101,7 @@ type State struct {
 	Marked   []int            `json:"marked,omitempty"` // facts the speaker has marked so far
 	Trick    bool             `json:"trickMarked,omitempty"`
 	Paused   bool             `json:"paused"`
+	Still    bool             `json:"still"`    // no animations on any screen
 	TimeLeft int64            `json:"timeLeft"` // milliseconds
 }
 
@@ -218,7 +220,7 @@ func (r *Room) State(token string) (s State, ok bool) {
 	if r.closed {
 		return s, false
 	}
-	s = State{Type: "state", Code: r.code, Open: r.open, Host: r.host(), Seats: []Seat{}, Paused: r.paused}
+	s = State{Type: "state", Code: r.code, Open: r.open, Host: r.host(), Seats: []Seat{}, Paused: r.paused, Still: r.still}
 	for _, m := range r.members {
 		s.Seats = append(s.Seats, Seat{m.name, m.avatar, m.online > 0})
 	}

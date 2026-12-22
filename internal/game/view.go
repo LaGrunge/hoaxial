@@ -17,6 +17,8 @@ type TableView struct {
 	Speaker    *int        `json:"speaker,omitempty"`
 	Result     *Result     `json:"result,omitempty"`
 	CluesSpent int         `json:"cluesSpent"` // after the previous verdict
+	Agreed     int         `json:"agreed"`     // verdicts that match the real ones
+	Compared   int         `json:"compared"`   // out of so many
 	Final      *Final      `json:"final,omitempty"`
 }
 
@@ -35,6 +37,9 @@ type Final struct {
 	Thresholds Score            `json:"thresholds"`
 	Guesses    []map[int]string `json:"guesses"`
 	Winners    []int            `json:"winners"`
+	Gains      [][]Gain         `json:"gains"` // by player
+	Stories    []Story          `json:"stories"`
+	Awards     []Award          `json:"awards"` // by player
 }
 
 // Table returns the public view.
@@ -50,6 +55,8 @@ func (g *Game) Table() TableView {
 		Step:       g.step,
 		Result:     g.result,
 		CluesSpent: g.cluesSpent,
+		Agreed:     g.agreed,
+		Compared:   g.compared,
 	}
 	if g.phase.name == PhaseClues {
 		v.CluesSpent = 0 // counted aloud only when everybody has decided
@@ -66,7 +73,16 @@ func (g *Game) Table() TableView {
 	}
 	if g.phase.name == PhaseOver {
 		t := Thresholds(len(g.names))
-		v.Final = &Final{slices.Clone(g.roles), slices.Clone(g.scores), t, slices.Clone(g.guesses), Winners(g.scores, t)}
+		v.Final = &Final{
+			Roles:      slices.Clone(g.roles),
+			Scores:     slices.Clone(g.scores),
+			Thresholds: t,
+			Guesses:    slices.Clone(g.guesses),
+			Winners:    Winners(g.scores, t),
+			Gains:      slices.Clone(g.gains),
+			Stories:    slices.Clone(g.stories),
+			Awards:     g.awards(),
+		}
 	}
 	return v
 }
@@ -83,8 +99,11 @@ type PlayerView struct {
 	Wish     int       `json:"wish"` // 1: your role wants "pro" to win, -1: "con", 0: does not care
 	Clues    int       `json:"clues"`
 	Findings []Finding `json:"findings,omitempty"`
-	Mine     *int      `json:"mine,omitempty"`   // table card this player has played
-	Voters   []int     `json:"voters,omitempty"` // others whose votes a clue can show
+	Mine     *int      `json:"mine,omitempty"`    // table card this player has played
+	Counted  []int     `json:"counted,omitempty"` // own facts already used in this debate
+	Tricked  bool      `json:"tricked,omitempty"` // the fallacy has already been used
+	Called   *bool     `json:"called,omitempty"`  // after the verdict: was the named fallacy right
+	Voters   []int     `json:"voters,omitempty"`  // others whose votes a clue can show
 }
 
 // Player returns the private view of a player.
@@ -107,6 +126,12 @@ func (g *Game) Player(p int) PlayerView {
 		if debater {
 			v.Trick = g.tricks[side]
 			v.Modifier = g.find(Modifier, side)
+			v.Tricked = g.trickUsed[side]
+			for i, c := range g.table {
+				if c.used && c.side == side {
+					v.Counted = append(v.Counted, i)
+				}
+			}
 		}
 		for _, s := range []Side{Pro, Con} {
 			if g.revealed[s] || debater && s == side {
@@ -116,6 +141,10 @@ func (g *Game) Player(p int) PlayerView {
 	}
 	if i := slices.IndexFunc(g.table, func(c tableCard) bool { return c.author == p }); i >= 0 && g.phase.name != PhaseCards {
 		v.Mine = &i
+	}
+	if b := g.ballots[p]; g.phase.name == PhaseClues && b != nil && b.Call != nil {
+		right := g.trickUsed[b.Call.Side] && g.tricks[b.Call.Side] == b.Call.Trick
+		v.Called = &right
 	}
 	for q := range g.names {
 		if q != p && len(g.votes[q]) > 0 {
