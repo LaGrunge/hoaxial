@@ -1,0 +1,523 @@
+package game
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func names(n int) []string { return []string{"A", "B", "C", "D", "E", "F"}[:n] }
+
+func newGame(t *testing.T, players int, seed uint64) *Game {
+	t.Helper()
+	g, err := New(names(players), seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// randomMove plays a random, not always legal move for a pending player.
+func randomMove(g *Game, rng *rand.Rand, p int) error {
+	switch g.Phase() {
+	case PhaseCards:
+		if rng.IntN(6) == 0 {
+			return g.Pass(p)
+		}
+		return g.PlayCard(p, rng.IntN(4), Side(rng.IntN(2)))
+	case PhaseSpeech:
+		var facts []int
+		for i, c := range g.table {
+			if c.Kind == Fact && c.side == speechOrder[g.step] && rng.IntN(2) == 0 {
+				facts = append(facts, i)
+			}
+		}
+		return g.EndSpeech(p, facts, rng.IntN(2) == 0)
+	case PhaseVote:
+		b := Ballot{Verdict: rng.IntN(4), Speech: rng.IntN(4)}
+		if rng.IntN(2) == 0 {
+			s := Side(rng.IntN(2))
+			b.Call = &Call{s, g.tricks[s]}
+		}
+		if rng.IntN(3) == 0 {
+			b.Setup = ptr(Side(rng.IntN(2)))
+		}
+		for _, s := range []Side{Pro, Con} {
+			if g.find(Complication, s) != nil && rng.IntN(2) == 0 {
+				b.Broken = append(b.Broken, s)
+			}
+		}
+		return g.Vote(p, b)
+	case PhaseClues:
+		switch rng.IntN(3) {
+		case 0:
+			return g.UseClue(p, Clue{Card: ptr(rng.IntN(len(g.table)))})
+		case 1:
+			return g.UseClue(p, Clue{Voter: ptr(rng.IntN(len(g.names)))})
+		}
+		return g.UseClue(p, Clue{})
+	}
+	return g.Guess(p, map[int]string{(p + 1) % len(g.names): set.roles[rng.IntN(len(set.roles))].Name})
+}
+
+// playRandom plays a whole match and calls look after every move.
+func playRandom(t *testing.T, players int, seed uint64, look func(*Game)) *Game {
+	t.Helper()
+	g, rng := newGame(t, players, seed), rand.New(rand.NewPCG(seed, 1))
+	for moves := 0; g.Phase() != PhaseOver; moves++ {
+		if moves > 5000 {
+			t.Fatalf("stuck in %s", g.Phase())
+		}
+		pending := g.Pending()
+		if err := randomMove(g, rng, pending[rng.IntN(len(pending))]); err != nil && !errors.Is(err, ErrInvalid) {
+			t.Fatal(err)
+		}
+		look(g)
+	}
+	return g
+}
+
+func eachMatch(t *testing.T, seeds int, f func(t *testing.T, players int, seed uint64)) {
+	for n := MinPlayers; n <= MaxPlayers; n++ {
+		t.Run(fmt.Sprint(n, " players"), func(t *testing.T) {
+			t.Parallel()
+			for seed := range uint64(seeds) {
+				f(t, n, seed)
+			}
+		})
+	}
+}
+
+func TestDealIsFair(t *testing.T) {
+	eachMatch(t, 300, func(t *testing.T, n int, seed uint64) {
+		g := newGame(t, n, seed)
+		if want := n * circles(n); len(g.rounds) != want {
+			t.Fatalf("%d rounds, want %d", len(g.rounds), want)
+		}
+		roles, cases := map[string]bool{}, map[string]bool{}
+		for _, r := range g.roles {
+			roles[r.Name] = true
+		}
+		for c := range circles(n) {
+			wants := make([][]bool, n)
+			count := make([][2]int, n)
+			for _, s := range g.rounds[c*n : (c+1)*n] {
+				cases[s.thesis.Case] = true
+				for side, p := range s.debaters {
+					d := g.roles[p].Attitude(s.thesis.Values[side]) - g.roles[p].Attitude(s.thesis.Values[1-side])
+					if d == 0 {
+						t.Fatal("a debater does not care")
+					}
+					wants[p] = append(wants[p], d > 0)
+					count[p][side]++
+				}
+			}
+			for p := range n {
+				if count[p] != [2]int{1, 1} || wants[p][0] == wants[p][1] {
+					t.Fatalf("seed %d player %d: sides %v wants %v", seed, p, count[p], wants[p])
+				}
+			}
+		}
+		if len(roles) != n || len(cases) != len(g.rounds) {
+			t.Fatal("a role or a case repeats")
+		}
+		for i := 1; n >= 5 && i < len(g.rounds); i++ {
+			for _, p := range g.rounds[i].debaters {
+				if slices.Contains(g.rounds[i-1].debaters[:], p) {
+					t.Fatalf("round %d: player %d debates twice in a row", i, p)
+				}
+			}
+		}
+	})
+}
+
+func TestSixPlayersGetBalancedTheses(t *testing.T) {
+	for seed := range uint64(200) {
+		var side [2]map[string]int
+		side[Pro], side[Con] = map[string]int{}, map[string]int{}
+		for _, s := range newGame(t, 6, seed).rounds {
+			side[Pro][s.thesis.Values[Pro]]++
+			side[Con][s.thesis.Values[Con]]++
+		}
+		if len(side[Pro]) != 6 || len(side[Con]) != 6 {
+			t.Fatalf("seed %d: %v", seed, side)
+		}
+	}
+}
+
+func TestSameSeedSameMatch(t *testing.T) {
+	last := func(seed uint64) TableView { return playRandom(t, 6, seed, func(*Game) {}).Table() }
+	if !reflect.DeepEqual(last(7), last(7)) {
+		t.Fatal("the same seed gave different matches")
+	}
+}
+
+// Every card exists exactly once: in a pile, a hand or on the table.
+func TestCardsAreNeverLostOrCopied(t *testing.T) {
+	eachMatch(t, 40, func(t *testing.T, n int, seed uint64) {
+		playRandom(t, n, seed, func(g *Game) {
+			seen := map[string]int{}
+			for _, d := range g.decks {
+				for _, c := range slices.Concat(d.pile, d.discard) {
+					seen[c.Text]++
+				}
+			}
+			for _, h := range g.hands {
+				for _, c := range h {
+					seen[c.Text]++
+				}
+			}
+			if g.Phase() != PhaseGuess && g.Phase() != PhaseOver { // the last table is in the discard too
+				for _, c := range g.table {
+					seen[c.Text]++
+				}
+			}
+			total := 0
+			for _, cards := range set.cards {
+				total += len(cards)
+			}
+			if len(seen) != total {
+				t.Fatalf("%s: %d cards, want %d", g.Phase(), len(seen), total)
+			}
+			for text, k := range seen {
+				if k != 1 {
+					t.Fatalf("%s: %d copies of %q", g.Phase(), k, text)
+				}
+			}
+		})
+	})
+}
+
+func TestViewsKeepSecrets(t *testing.T) {
+	eachMatch(t, 25, func(t *testing.T, n int, seed uint64) {
+		playRandom(t, n, seed, func(g *Game) {
+			if g.Phase() == PhaseOver {
+				return
+			}
+			raw, err := json.Marshal(g.Table())
+			must(t, err)
+			table := string(raw)
+			for _, r := range set.roles {
+				if strings.Contains(table, `"`+r.Name+`"`) {
+					t.Fatalf("%s: the table shows the role %s", g.Phase(), r.Name)
+				}
+			}
+			for _, h := range g.hands {
+				for _, c := range h {
+					if strings.Contains(table, c.Text) {
+						t.Fatalf("%s: the table shows a card from a hand: %s", g.Phase(), c.Text)
+					}
+				}
+			}
+			before := g.Phase() == PhaseCards || g.Phase() == PhaseSpeech || g.Phase() == PhaseVote
+			if before && strings.Contains(table, `"result"`) {
+				t.Fatal("the result is visible before the verdict")
+			}
+			for _, c := range g.table {
+				hidden := g.Phase() == PhaseCards || c.Kind == Modifier && !g.revealed[c.side]
+				if hidden && strings.Contains(table, c.Text) {
+					t.Fatalf("%s: hidden card is visible: %s", g.Phase(), c.Text)
+				}
+				if c.Kind != Modifier || !hidden || g.Phase() == PhaseCards {
+					continue
+				}
+				for p := range g.names {
+					raw, err := json.Marshal(g.Player(p))
+					must(t, err)
+					if owner := g.slot().debaters[c.side] == p; owner != strings.Contains(string(raw), c.Text) {
+						t.Fatalf("player %d, owner %v: wrong view of the hidden modifier", p, owner)
+					}
+				}
+			}
+		})
+	})
+}
+
+func TestTimeoutAlwaysFinishesTheMatch(t *testing.T) {
+	for n := MinPlayers; n <= MaxPlayers; n++ {
+		g := newGame(t, n, 3)
+		for i := 0; g.Phase() != PhaseOver; i++ {
+			if i > 200 {
+				t.Fatalf("stuck in %s", g.Phase())
+			}
+			g.Timeout()
+		}
+	}
+}
+
+func TestMovesOutOfTurn(t *testing.T) {
+	g := newGame(t, 4, 1)
+	if err := g.Vote(0, Ballot{}); !errors.Is(err, ErrPhase) {
+		t.Fatal(err)
+	}
+	must(t, g.Pass(0))
+	if err := g.Pass(0); !errors.Is(err, ErrPlayer) {
+		t.Fatal(err)
+	}
+	if err := g.Pass(9); !errors.Is(err, ErrPlayer) {
+		t.Fatal(err)
+	}
+	g.Timeout()
+	if err := g.EndSpeech(g.slot().debaters[Con], nil, false); !errors.Is(err, ErrPlayer) {
+		t.Fatal(err)
+	}
+}
+
+// fixed builds a six-player round at the start of the debate with a chosen table.
+func fixed(t *testing.T, roles [6]string, values [2]string, table ...tableCard) *Game {
+	t.Helper()
+	g := newGame(t, 6, 1)
+	for p, name := range roles {
+		i := slices.IndexFunc(set.roles, func(r Role) bool { return r.Name == name })
+		if i < 0 {
+			t.Fatalf("no role %s", name)
+		}
+		g.roles[p] = set.roles[i]
+	}
+	g.rounds[0].thesis.Values, g.rounds[0].debaters = values, [2]int{0, 1}
+	g.tricks = [2]string{"Сам такой", "Ложная дилемма"}
+	g.table = table
+	g.enter(PhaseSpeech, 0)
+	return g
+}
+
+func debate(t *testing.T, g *Game, facts [2][]int, trick [2]bool) {
+	t.Helper()
+	for step, s := range speechOrder {
+		var f []int
+		if step >= 2 {
+			f = facts[s]
+		}
+		must(t, g.EndSpeech(g.slot().debaters[s], f, trick[s] && step >= 2))
+	}
+}
+
+var table6 = [6]string{"Хиппи", "Шовинист", "Вахтёр", "Феминистка", "Яжемать", "Либертарианец"}
+
+func fact(s Side, author int) tableCard {
+	return tableCard{Card: Card{Kind: Fact, Text: fmt.Sprint("fact ", s, author)}, side: s, author: author, inPlay: true}
+}
+
+func TestScoring(t *testing.T) {
+	mod := tableCard{Card: Card{Modifier, "mod", "Равенство"}, side: Pro, author: 0, inPlay: true}
+	g := fixed(t, table6, [2]string{"Милосердие", "Традиция"}, fact(Con, fromDeck), mod)
+	debate(t, g, [2][]int{}, [2]bool{true, true})
+	call := func(s Side, name string) *Call { return &Call{s, name} }
+	must(t, g.Vote(0, Ballot{Call: call(Con, "Ложная дилемма")}))
+	must(t, g.Vote(1, Ballot{Call: call(Pro, "Довод к толпе")}))
+	must(t, g.Vote(2, Ballot{Verdict: 3, Speech: 1, Call: call(Con, "Ложная дилемма")}))
+	must(t, g.Vote(3, Ballot{Verdict: 3, Speech: 1, Call: call(Con, "Ложная дилемма"), Setup: ptr(Con)}))
+	must(t, g.Vote(4, Ballot{Verdict: 1, Speech: 1}))
+	must(t, g.Vote(5, Ballot{Verdict: 1, Speech: 1}))
+
+	r := g.result
+	if r.Winner != Pro || r.Votes != [2]int{8, 4} || r.Speech != [2]int{4, 8} {
+		t.Fatalf("%+v", r)
+	}
+	if !r.Tricks[Pro].Success || r.Tricks[Con].Success || r.Tricks[Con].Hits != 3 {
+		t.Fatalf("tricks: %+v", r.Tricks)
+	}
+	want := []Score{
+		{Orator: 2, Ideologue: 4, Detective: 1},   // hippie: a third of the tokens, unseen trick, both values loved
+		{Orator: 2, Ideologue: -2, Detective: -1}, // chauvinist: best speech, caught, hates equality
+		{Ideologue: -1, Detective: 1},             // janitor: hates mercy
+		{Ideologue: 1, Detective: 1},              // feminist: loves equality, the bet is paid in the finale
+		{Ideologue: 1},                            // mother: loves mercy
+		{Ideologue: -1},                           // libertarian: hates mercy
+	}
+	if !reflect.DeepEqual(g.scores, want) {
+		t.Fatalf("got  %+v\nwant %+v", g.scores, want)
+	}
+	if len(g.bets) != 1 || g.bets[0].right {
+		t.Fatalf("the chauvinist wanted to win, bets: %+v", g.bets)
+	}
+}
+
+func judgesVote(t *testing.T, g *Game, verdict, speech int, broken ...Side) {
+	t.Helper()
+	for p := range 6 {
+		must(t, g.Vote(p, Ballot{Verdict: verdict, Speech: speech, Broken: broken}))
+	}
+}
+
+func TestLosingBadlyBurnsOnlyThePluses(t *testing.T) {
+	g := fixed(t, table6, [2]string{"Равенство", "Традиция"}, fact(Con, fromDeck))
+	debate(t, g, [2][]int{}, [2]bool{})
+	judgesVote(t, g, 3, 0) // hippie wins the verdict without a single speech token
+	if s := g.scores[0]; s.Ideologue != 0 || s.Orator != 0 {
+		t.Fatalf("hippie: %+v", s)
+	}
+	if s := g.scores[1]; s.Ideologue != -2 || s.Orator != 2 {
+		t.Fatalf("chauvinist: %+v", s)
+	}
+}
+
+func TestFactTokens(t *testing.T) {
+	facts := []tableCard{fact(Pro, 2), fact(Pro, 3), fact(Pro, 4), fact(Con, 5), fact(Con, fromDeck)}
+	values := [2]string{"Милосердие", "Традиция"}
+	vote := func(g *Game, verdicts ...int) {
+		t.Helper()
+		for p := range 6 {
+			b := Ballot{Speech: 1}
+			if p > 1 {
+				b.Verdict = verdicts[p-2]
+			}
+			must(t, g.Vote(p, b))
+		}
+	}
+	t.Run("capped", func(t *testing.T) {
+		g := fixed(t, table6, values, slices.Clone(facts)...)
+		debate(t, g, [2][]int{{0, 1, 2}, {3}}, [2]bool{})
+		vote(g, 1, 1, 2, 1) // 5:7, facts 2:1
+		if g.result.Bonus != [2]int{2, 1} || g.result.Winner != Con {
+			t.Fatalf("%+v", g.result)
+		}
+	})
+	t.Run("tie goes to more used facts", func(t *testing.T) {
+		g := fixed(t, table6, values, slices.Clone(facts)...)
+		debate(t, g, [2][]int{{0, 1, 2}, {3, 4}}, [2]bool{})
+		vote(g, 1, 1, 2, 2)
+		if g.result.Bonus != [2]int{2, 2} || g.result.Winner != Pro {
+			t.Fatalf("%+v", g.result)
+		}
+	})
+	t.Run("then to the side of the deck", func(t *testing.T) {
+		g := fixed(t, table6, values, slices.Clone(facts)...)
+		debate(t, g, [2][]int{}, [2]bool{})
+		vote(g, 1, 1, 2, 2)
+		if g.result.Winner != Con {
+			t.Fatalf("%+v", g.result)
+		}
+	})
+	t.Run("foreign fact", func(t *testing.T) {
+		g := fixed(t, table6, values, slices.Clone(facts)...)
+		if err := g.EndSpeech(0, []int{3}, false); !errors.Is(err, ErrInvalid) {
+			t.Fatal(err)
+		}
+	})
+}
+
+func TestBrokenComplicationPaysTheOpponent(t *testing.T) {
+	c := tableCard{Card: Card{Kind: Complication, Text: "ban"}, side: Pro, author: 2, inPlay: true}
+	for judges, want := range map[int][2]int{2: {0, 0}, 3: {0, 1}} {
+		g := fixed(t, table6, [2]string{"Милосердие", "Традиция"}, fact(Pro, fromDeck), c)
+		debate(t, g, [2][]int{}, [2]bool{})
+		for p := range 6 {
+			var b Ballot
+			if p >= 2 && p < 2+judges {
+				b.Broken = []Side{Pro}
+			}
+			must(t, g.Vote(p, b))
+		}
+		if g.result.Bonus != want {
+			t.Fatalf("%d judges: bonus %v, want %v", judges, g.result.Bonus, want)
+		}
+	}
+}
+
+func TestModifierRules(t *testing.T) {
+	g := newGame(t, 6, 1)
+	v := g.slot().thesis.Values
+	g.hands[0] = []Card{{Modifier, "same", v[Pro]}}
+	if err := g.PlayCard(0, 0, Pro); !errors.Is(err, ErrInvalid) {
+		t.Fatal("a modifier repeats the value of its side")
+	}
+
+	// A complication that forbids voicing the modifier goes back to its author.
+	complication := "Не упоминать детей и семью."
+	modifier := set.incompatible[complication][0]
+	g.hands[0] = []Card{{Kind: Complication, Text: complication}}
+	g.hands[1] = []Card{{Modifier, modifier, "-"}}
+	must(t, g.PlayCard(0, 0, Con))
+	must(t, g.PlayCard(1, 0, Con))
+	g.Timeout()
+	if g.find(Complication, Con) != nil || g.find(Modifier, Con) == nil {
+		t.Fatal("the complication must be lifted, the modifier must stay")
+	}
+	if len(g.Player(0).Returned) != 1 || g.hands[0][0].Text != complication {
+		t.Fatal("the author must get the card back and know about it")
+	}
+	if len(g.Player(1).Returned) != 0 {
+		t.Fatal("nothing was returned to the other player")
+	}
+}
+
+func TestClues(t *testing.T) {
+	g := fixed(t, table6, [2]string{"Милосердие", "Традиция"}, fact(Pro, 2), fact(Con, fromDeck))
+	debate(t, g, [2][]int{}, [2]bool{})
+	judgesVote(t, g, 3, 2)
+	for name, c := range map[string]Clue{
+		"deck card":     {Card: ptr(1)},
+		"no such card":  {Card: ptr(7)},
+		"never a judge": {Voter: ptr(1)},
+		"both":          {Card: ptr(0), Voter: ptr(3)},
+	} {
+		if err := g.UseClue(0, c); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := g.UseClue(2, Clue{Card: ptr(0)}); !errors.Is(err, ErrInvalid) {
+		t.Error("own card")
+	}
+	must(t, g.UseClue(0, Clue{Card: ptr(0)}))
+	must(t, g.UseClue(1, Clue{Voter: ptr(3)}))
+	if f := g.Player(0).Findings; len(f) != 1 || *f[0].Author != 2 {
+		t.Fatalf("%+v", f)
+	}
+	if f := g.Player(1).Findings; len(f) != 1 || f[0].Votes[0].Tokens != [2]int{3, 0} {
+		t.Fatalf("%+v", f)
+	}
+	if g.clues[0] != 2 || len(g.Player(2).Findings) != 0 {
+		t.Fatal("a clue must be paid for and stay private")
+	}
+	if g.Table().CluesSpent != 0 {
+		t.Fatal("the count is visible while others are still deciding")
+	}
+	g.Timeout()
+	if v := g.Table(); v.Phase != PhaseCards || v.CluesSpent != 2 {
+		t.Fatalf("phase %s, %d clues, want 2", v.Phase, v.CluesSpent)
+	}
+}
+
+func TestFinale(t *testing.T) {
+	g := fixed(t, table6, [2]string{"Милосердие", "Традиция"})
+	g.scores = make([]Score, 6)
+	g.bets = []setupBet{{0, true}, {1, false}}
+	g.enter(PhaseGuess, g.everybody()...)
+	must(t, g.Guess(0, map[int]string{1: "Шовинист", 2: "Хиппи", 3: "Феминистка"}))
+	if err := g.Guess(1, map[int]string{1: "Шовинист"}); !errors.Is(err, ErrInvalid) {
+		t.Fatal("guessed own role")
+	}
+	g.Timeout()
+	if g.scores[0].Detective != 2 || g.scores[1].Detective != -1 {
+		t.Fatalf("%+v", g.scores)
+	}
+	if f := g.Table().Final; f == nil || !slices.Equal(f.Winners, []int{0}) {
+		t.Fatalf("%+v", f)
+	}
+}
+
+func TestWinnersCompareTheSecondPath(t *testing.T) {
+	limit := Score{4, 4, 5}
+	a, b := Score{5, 2, 7}, Score{4, 0, 7} // the real finale of test match 4
+	if w := Winners([]Score{b, a}, limit); !slices.Equal(w, []int{1}) {
+		t.Fatal(w)
+	}
+	if w := Winners([]Score{a, b, a}, limit); !slices.Equal(w, []int{0, 2}) {
+		t.Fatal(w)
+	}
+}

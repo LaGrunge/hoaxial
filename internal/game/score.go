@@ -1,0 +1,193 @@
+package game
+
+import "slices"
+
+// SpeechMark is how a judge rated the speeches. Everybody sees it.
+type SpeechMark struct {
+	Judge  int    `json:"judge"`
+	Tokens [2]int `json:"tokens"`
+}
+
+// TrickResult tells how the secret fallacy of a debater went.
+type TrickResult struct {
+	Name    string `json:"name,omitempty"` // empty if it was not used
+	Hits    int    `json:"hits"`
+	Success bool   `json:"success"`
+}
+
+// Result is the public outcome of a round.
+type Result struct {
+	Winner  Side           `json:"winner"`
+	Votes   [2]int         `json:"votes"` // verdict tokens of the judges
+	Bonus   [2]int         `json:"bonus"` // verdict tokens of the table
+	Speech  [2]int         `json:"speech"`
+	Marks   []SpeechMark   `json:"marks"`
+	Raised  []string       `json:"raised"`
+	Tricks  [2]TrickResult `json:"tricks"`
+	Broken  [2]bool        `json:"broken"`
+	Outcome string         `json:"outcome"`
+}
+
+// raisedBy lists the values a side raises if it wins.
+func (g *Game) raisedBy(s Side) []string {
+	values := []string{g.slot().thesis.Values[s]}
+	if m := g.find(Modifier, s); m != nil {
+		values = append(values, m.Value)
+	}
+	return values
+}
+
+func (g *Game) attitude(p int, values []string) int {
+	sum := 0
+	for _, v := range values {
+		sum += g.roles[p].Attitude(v)
+	}
+	return sum
+}
+
+// wantsToLose reports whether the role of a debater prefers the opponent's verdict.
+func (g *Game) wantsToLose(s Side) bool {
+	p := g.slot().debaters[s]
+	return g.attitude(p, g.raisedBy(s.Other())) > g.attitude(p, g.raisedBy(s))
+}
+
+func (g *Game) finishRound() {
+	r := &Result{Outcome: g.slot().thesis.outcome}
+	judges, broken := 0, [2]int{}
+	for p, b := range g.ballots {
+		if _, debater := g.sideOf(p); debater {
+			continue
+		}
+		judges++
+		if b.abstain {
+			continue
+		}
+		verdict := [2]int{b.Verdict, voteTokens - b.Verdict}
+		speech := [2]int{b.Speech, voteTokens - b.Speech}
+		for s := range r.Votes {
+			r.Votes[s] += verdict[s]
+			r.Speech[s] += speech[s]
+		}
+		r.Marks = append(r.Marks, SpeechMark{p, speech})
+		g.votes[p] = append(g.votes[p], Vote{g.round, g.slot().thesis.Values, verdict})
+		for _, s := range b.Broken {
+			broken[s]++
+		}
+		if b.Setup != nil {
+			g.bets = append(g.bets, setupBet{p, g.wantsToLose(*b.Setup)})
+		}
+	}
+	used, deckSide := [2]int{}, Pro
+	for _, c := range g.table {
+		if c.used {
+			used[c.side]++
+		}
+		if c.author == fromDeck {
+			deckSide = c.side
+		}
+	}
+	for s := range r.Bonus {
+		r.Bonus[s] += min(used[s], maxFactBonus)
+		if 2*broken[s] > judges {
+			r.Broken[s] = true
+			r.Bonus[1-s]++
+		}
+	}
+	r.Winner = deckSide
+	if d := r.Votes[Pro] + r.Bonus[Pro] - r.Votes[Con] - r.Bonus[Con]; d != 0 {
+		r.Winner = sideIf(d > 0)
+	} else if used[Pro] != used[Con] {
+		r.Winner = sideIf(used[Pro] > used[Con])
+	}
+	r.Raised = g.raisedBy(r.Winner)
+
+	for p, b := range g.ballots {
+		if b.Call == nil {
+			continue
+		}
+		if s := b.Call.Side; g.trickUsed[s] && g.tricks[s] == b.Call.Trick {
+			r.Tricks[s].Hits++
+			g.scores[p].Detective++
+		} else {
+			g.scores[p].Detective--
+		}
+	}
+	for p := range g.names {
+		s, debater := g.sideOf(p)
+		if !debater {
+			g.scores[p].Ideologue += g.attitude(p, r.Raised)
+			continue
+		}
+		total := r.Speech[Pro] + r.Speech[Con]
+		honest := 3*r.Speech[s] >= total
+		if 2*r.Speech[s] > total {
+			g.scores[p].Orator += 2
+		} else if honest {
+			g.scores[p].Orator++
+		}
+		if g.trickUsed[s] {
+			r.Tricks[s].Name = g.tricks[s]
+			if 2*r.Tricks[s].Hits < len(g.names)-1 {
+				r.Tricks[s].Success = true
+				g.scores[p].Orator++
+			}
+		}
+		for _, v := range r.Raised {
+			if a := g.roles[p].Attitude(v); a < 0 || honest {
+				g.scores[p].Ideologue += 2 * a
+			}
+		}
+	}
+	g.result, g.cluesSpent = r, 0
+	g.enter(PhaseClues, g.everybody()...)
+}
+
+func sideIf(pro bool) Side {
+	if pro {
+		return Pro
+	}
+	return Con
+}
+
+// finish pays for bets and guesses.
+func (g *Game) finish() {
+	pay := func(p int, right bool) {
+		if right {
+			g.scores[p].Detective++
+		} else {
+			g.scores[p].Detective--
+		}
+	}
+	for _, b := range g.bets {
+		pay(b.player, b.right)
+	}
+	for p, guesses := range g.guesses {
+		for q, name := range guesses {
+			pay(p, g.roles[q].Name == name)
+		}
+	}
+	g.enter(PhaseOver)
+}
+
+// margins returns how far each path is above its threshold, best path first.
+func margins(s, threshold Score) []int {
+	m := []int{s.Orator - threshold.Orator, s.Ideologue - threshold.Ideologue, s.Detective - threshold.Detective}
+	slices.SortFunc(m, func(a, b int) int { return b - a })
+	return m
+}
+
+// Winners compares the best path of every player, then the second best.
+func Winners(scores []Score, threshold Score) []int {
+	var best []int
+	var out []int
+	for p, s := range scores {
+		m := margins(s, threshold)[:2]
+		switch c := slices.Compare(m, best); {
+		case best == nil || c > 0:
+			best, out = m, []int{p}
+		case c == 0:
+			out = append(out, p)
+		}
+	}
+	return out
+}

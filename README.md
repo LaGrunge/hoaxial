@@ -8,9 +8,9 @@ style and its own original mechanics and rules.
 
 ## Status / Статус
 
-Early days: the rules are being designed, there is nothing to play yet.
+Early days: the rules engine works, screens and the server are in progress.
 
-Проект только начинается: правила в разработке, играть пока не во что.
+Проект только начинается: движок правил работает, сервер и экраны в разработке.
 
 ## License / Лицензия
 

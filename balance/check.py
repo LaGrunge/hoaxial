@@ -74,6 +74,9 @@ check('усложнители: запретов и заданий поровну
 texts = [*sum(f.values(), []), *(x[0] for x in m), *sum(k.values(), [])]
 check('тексты карт не повторяются', len(texts) == len(set(texts)))
 
+check('у каждого кейса есть история и исход', all(c.get('story') and c.get('outcome') for c in C['cases']))
+check('несовместимые карты существуют', all(x in texts and all(y in texts for y in ys) for x, ys in C['incompatible']))
+
 # Раздача на шестерых: каждому один раз выгодна своя сторона и один раз чужая
 sets = [s for s in it.combinations(ROLES, 6) if even(Counter(v for r in s for v in ROLES[r]), OPP)]
 

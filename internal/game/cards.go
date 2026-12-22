@@ -1,0 +1,141 @@
+package game
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/LaGrunge/hoaxial/balance"
+)
+
+// Kind is the kind of a playable card.
+type Kind string
+
+const (
+	Fact         Kind = "fact"
+	Complication Kind = "complication"
+	Modifier     Kind = "modifier"
+)
+
+// Card is a playable card. Value is set for modifiers only.
+type Card struct {
+	Kind  Kind   `json:"kind"`
+	Text  string `json:"text"`
+	Value string `json:"value,omitempty"`
+}
+
+// Role loves two values and hates their opposites.
+type Role struct {
+	Name  string    `json:"name"`
+	Loves [2]string `json:"loves"`
+	Hates [2]string `json:"hates"`
+}
+
+// Attitude is +1 for a loved value, -1 for a hated one and 0 otherwise.
+func (r Role) Attitude(value string) int {
+	switch {
+	case slices.Contains(r.Loves[:], value):
+		return 1
+	case slices.Contains(r.Hates[:], value):
+		return -1
+	}
+	return 0
+}
+
+// Thesis is a case turned one way: either for or against its hero.
+type Thesis struct {
+	Case    string    `json:"case"`
+	Story   string    `json:"story"`
+	Hero    string    `json:"hero"`
+	Text    string    `json:"text"`
+	Values  [2]string `json:"values"` // indexed by Side
+	outcome string
+}
+
+type caseCard struct {
+	Name    string    `json:"name"`
+	Hero    string    `json:"hero"`
+	Acquit  [2]string `json:"acquit"`
+	Condemn [2]string `json:"condemn"`
+	Core    bool      `json:"core"`
+	Story   string    `json:"story"`
+	Outcome string    `json:"outcome"`
+}
+
+func (c caseCard) thesis(condemn bool) Thesis {
+	pro, con := c.Acquit, c.Condemn
+	if condemn {
+		pro, con = con, pro
+	}
+	return Thesis{c.Name, c.Story, c.Hero, pro[0], [2]string{pro[1], con[1]}, c.Outcome}
+}
+
+type cardSet struct {
+	roles        []Role
+	cases        []caseCard
+	cards        map[Kind][]Card
+	tricks       map[string]string
+	trickNames   []string
+	incompatible map[string][]string // complication text -> modifier texts
+}
+
+var set = mustLoad(balance.Cards)
+
+// Roles lists every role in the box.
+func Roles() []Role { return slices.Clone(set.roles) }
+
+// Tricks maps every fallacy to its explanation.
+func Tricks() map[string]string { return maps.Clone(set.tricks) }
+
+func mustLoad(data []byte) cardSet {
+	var raw struct {
+		Opposites     [][2]string          `json:"opposites"`
+		Roles         map[string][2]string `json:"roles"`
+		Cases         []caseCard           `json:"cases"`
+		Facts         map[string][]string  `json:"facts"`
+		Modifiers     [][3]string          `json:"modifiers"`
+		Complications map[string][]string  `json:"complications"`
+		Tricks        map[string]string    `json:"tricks"`
+		Incompatible  [][2]json.RawMessage `json:"incompatible"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		panic(fmt.Errorf("card set: %w", err))
+	}
+	opposite := map[string]string{}
+	for _, p := range raw.Opposites {
+		opposite[p[0]], opposite[p[1]] = p[1], p[0]
+	}
+	s := cardSet{cases: raw.Cases, tricks: raw.Tricks, cards: map[Kind][]Card{}, incompatible: map[string][]string{}}
+	// Map order is random: sort, so that a seed always deals the same game.
+	for _, name := range slices.Sorted(maps.Keys(raw.Roles)) {
+		l := raw.Roles[name]
+		s.roles = append(s.roles, Role{name, l, [2]string{opposite[l[0]], opposite[l[1]]}})
+	}
+	for _, k := range slices.Sorted(maps.Keys(raw.Facts)) {
+		for _, t := range raw.Facts[k] {
+			s.cards[Fact] = append(s.cards[Fact], Card{Kind: Fact, Text: t})
+		}
+	}
+	for _, k := range slices.Sorted(maps.Keys(raw.Complications)) {
+		for _, t := range raw.Complications[k] {
+			s.cards[Complication] = append(s.cards[Complication], Card{Kind: Complication, Text: t})
+		}
+	}
+	for _, m := range raw.Modifiers {
+		s.cards[Modifier] = append(s.cards[Modifier], Card{Modifier, m[0], m[1]})
+	}
+	s.trickNames = slices.Sorted(maps.Keys(raw.Tricks))
+	for _, p := range raw.Incompatible {
+		var c string
+		var ms []string
+		if err := json.Unmarshal(p[0], &c); err != nil {
+			panic(fmt.Errorf("card set: %w", err))
+		}
+		if err := json.Unmarshal(p[1], &ms); err != nil {
+			panic(fmt.Errorf("card set: %w", err))
+		}
+		s.incompatible[c] = ms
+	}
+	return s
+}
