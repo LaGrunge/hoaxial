@@ -94,7 +94,7 @@ type cardSet struct {
 	roles      []Role
 	cases      []caseCard
 	cards      map[Kind][]Card
-	tricks     map[string]string
+	tricks     map[string]Trick
 	trickNames []string
 	opposite   map[string]string
 }
@@ -115,8 +115,14 @@ func Known(names []string) []string {
 	return out
 }
 
+// Trick explains a fallacy.
+type Trick struct {
+	Text    string `json:"text"`
+	Example string `json:"example"`
+}
+
 // Tricks maps every fallacy to its explanation.
-func Tricks() map[string]string { return maps.Clone(set.tricks) }
+func Tricks() map[string]Trick { return maps.Clone(set.tricks) }
 
 func mustLoad(data []byte) cardSet {
 	var raw struct {
@@ -126,7 +132,7 @@ func mustLoad(data []byte) cardSet {
 		Facts         map[string][]string  `json:"facts"`
 		Modifiers     [][3]string          `json:"modifiers"`
 		Complications map[string][]string  `json:"complications"`
-		Tricks        map[string]string    `json:"tricks"`
+		Tricks        map[string]Trick     `json:"tricks"`
 		Names         map[string]string    `json:"names"` // by the text of a card
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {

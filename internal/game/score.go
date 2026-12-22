@@ -11,6 +11,7 @@ type SpeechMark struct {
 // TrickResult tells how the secret fallacy of a debater went.
 type TrickResult struct {
 	Name    string `json:"name,omitempty"` // empty if it was not used
+	Text    string `json:"text,omitempty"` // what the fallacy means
 	Hits    int    `json:"hits"`
 	Success bool   `json:"success"`
 }
@@ -18,7 +19,7 @@ type TrickResult struct {
 // Result is the public outcome of a round.
 type Result struct {
 	Winner  Side           `json:"winner"`
-	Tie     string         `json:"tie,omitempty"` // equal tokens: "facts" or "deck" decided
+	Tie     string         `json:"tie,omitempty"` // equal tokens: "facts", "speech" or "deck" decided
 	Votes   [2]int         `json:"votes"`         // verdict tokens of the judges
 	Bonus   [2]int         `json:"bonus"`         // verdict tokens of the table
 	Speech  [2]int         `json:"speech"`
@@ -140,6 +141,8 @@ func (g *Game) finishRound() {
 		r.Winner, r.Tie = sideIf(d > 0), ""
 	} else if used[Pro] != used[Con] {
 		r.Winner, r.Tie = sideIf(used[Pro] > used[Con]), "facts"
+	} else if r.Speech[Pro] != r.Speech[Con] {
+		r.Winner, r.Tie = sideIf(r.Speech[Pro] > r.Speech[Con]), "speech"
 	}
 	r.Raised = g.raisedBy(r.Winner)
 
@@ -172,6 +175,7 @@ func (g *Game) finishRound() {
 		}
 		if g.trickUsed[s] {
 			r.Tricks[s].Name = g.tricks[s]
+			r.Tricks[s].Text = set.tricks[g.tricks[s]].Text
 			if 2*r.Tricks[s].Hits < len(g.names)-1 {
 				r.Tricks[s].Success = true
 				g.pay(p, Gain{Round: g.round, Path: Orator, Why: "trick", Points: 1})

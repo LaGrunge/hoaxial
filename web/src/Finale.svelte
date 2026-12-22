@@ -20,14 +20,15 @@
 
   const reasons = $derived(
     f.winners.map((p) => {
-      const [best, second] = ranked(p);
+      const [best] = ranked(p);
       const sums = new Map<string, number>();
       for (const g of gainsOf(p, best.path)) sums.set(g.why, (sums.get(g.why) ?? 0) + g.points);
-      const tied = table.players.some((_, q) => !f.winners.includes(q) && ranked(q)[0].over === best.over);
+      const level = table.players.map((_, q) => q).filter((q) => ranked(q)[0].over === best.over);
+      const tied = level.some((q) => !f.winners.includes(q));
       return {
         head: t(best.over < 0 ? "wonClosest" : "wonBy", table.players[p], t(best.path), number(f.scores[p][best.path]), f.thresholds[best.path]),
         sums: [...sums].filter(([, n]) => n).map(([why, n]) => `${t(`sum_${why}` as Key)} ${signed(n)}`).join(", "),
-        second: tied ? t("wonSecond", t(second.path), number(f.scores[p][second.path]), f.thresholds[second.path]) : "",
+        second: tied ? t("wonSecond", level.map((q) => table.players[q]).join(", "), level.map((q) => `${table.players[q]} ${signed(ranked(q)[1].over)}`).join(", ")) : "",
       };
     }),
   );

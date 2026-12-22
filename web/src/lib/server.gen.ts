@@ -126,5 +126,5 @@ export interface RoomInfo {
  */
 export interface CardInfo {
   roles: game.Role[];
-  tricks: { [key: string]: string};
+  tricks: { [key: string]: game.Trick };
 }

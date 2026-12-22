@@ -269,8 +269,8 @@ func (s *Server) look(w http.ResponseWriter, r *http.Request) {
 
 // CardInfo is what the box says openly: every role and every fallacy.
 type CardInfo struct {
-	Roles  []game.Role       `json:"roles"`
-	Tricks map[string]string `json:"tricks"`
+	Roles  []game.Role           `json:"roles"`
+	Tricks map[string]game.Trick `json:"tricks" tstype:"{ [key: string]: game.Trick }"`
 }
 
 func (s *Server) cards(w http.ResponseWriter, _ *http.Request) {

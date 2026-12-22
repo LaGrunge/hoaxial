@@ -74,6 +74,7 @@ check('имена: есть у каждой карты, не повторяют�
 check('дела: указано, как решили в жизни', all(c['court'] in ('acquit', 'condemn', '') for c in C['cases']))
 check('тексты карт не повторяются', len(texts) == len(set(texts)))
 
+check('уловки: у каждой есть объяснение и короткий пример', all(0 < len(k.get('text', '')) <= 60 and 0 < len(k.get('example', '')) <= 65 for k in C['tricks'].values()))
 check('у каждого дела есть герой, история и исход', all(c.get('hero') and c.get('story') and c.get('outcome') for c in C['cases']))
 # Любая карта ложится на любое дело, поэтому обязательный текст не должен нарушать запрет
 said = [x[0] for x in m] + [c[k][0] for c in C['cases'] for k in ('acquit', 'condemn')]
@@ -82,7 +83,7 @@ check('тезисы и модификаторы не заставляют нар
 
 # Перевод: каждый текст карты есть в en.json и помещается на те же места
 E = json.loads(Path(__file__).with_name('en.json').read_text(encoding='utf-8'))
-need = {*OPP, *ROLES, *texts, *names.values(), *C['tricks'], *C['tricks'].values(),
+need = {*OPP, *ROLES, *texts, *names.values(), *C['tricks'], *(v for k in C['tricks'].values() for v in k.values()),
         *(t for c in C['cases'] for t in (c['hero'], c['story'], c['details'], *c['hooks'], c['outcome'], c['acquit'][0], c['condemn'][0]))}
 check('перевод: есть всё и ничего лишнего', need == set(E), sorted(need ^ set(E))[:5])
 long = [E.get(t, '') for c in C['cases'] for t, n in ((c['details'], 440), (c['hooks'][0], 132), (c['hooks'][1], 132), (c['story'], 100), (c['outcome'], 65), (c['acquit'][0], 40), (c['condemn'][0], 40)) if len(E.get(t, '')) > n]

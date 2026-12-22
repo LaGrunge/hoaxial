@@ -680,6 +680,7 @@ func TestLobbyWarmsUp(t *testing.T) {
 		t.Error("the result is shown before the last vote")
 	}
 	phones[1].send(Move{Type: "warmup", Side: game.Con}) // may think again
+	tv.until("the changed vote", func(m message) bool { return slices.Equal(m.Warmup.Votes, []int{1, 1, -1}) })
 	phones[2].send(Move{Type: "warmup", Side: 7})
 	phones[2].send(Move{Type: "warmup", Side: game.Con})
 	tv.until("the result", func(m message) bool { return m.Warmup.Done && slices.Equal(m.Warmup.Votes, []int{1, 1, 1}) })

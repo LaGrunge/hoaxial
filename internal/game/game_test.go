@@ -410,10 +410,14 @@ func TestLosingBadlyBurnsOnlyThePluses(t *testing.T) {
 func TestFactTokens(t *testing.T) {
 	facts := []tableCard{fact(Pro, 2), fact(Pro, 3), fact(Pro, 4), fact(Con, 5), fact(Con, fromDeck)}
 	values := [2]string{"Милосердие", "Традиция"}
+	speech := 1
 	vote := func(g *Game, verdicts ...int) {
 		t.Helper()
 		for p := range 6 {
-			b := Ballot{Speech: 1}
+			b := Ballot{Speech: speech}
+			if speech < 0 {
+				b.Speech = 1 + p%2 // equal in the end
+			}
 			if p > 1 {
 				b.Verdict = verdicts[p-2]
 			}
@@ -436,7 +440,17 @@ func TestFactTokens(t *testing.T) {
 			t.Fatalf("%+v", g.result)
 		}
 	})
+	t.Run("then to the better speeches", func(t *testing.T) {
+		speech = 2
+		g := fixed(t, table6, values, slices.Clone(facts)...)
+		debate(t, g, [2][]int{}, [2]bool{})
+		vote(g, 1, 1, 2, 2)
+		if g.result.Winner != Pro || g.result.Tie != "speech" {
+			t.Fatalf("%+v", g.result)
+		}
+	})
 	t.Run("then to the side of the deck", func(t *testing.T) {
+		speech = -1
 		g := fixed(t, table6, values, slices.Clone(facts)...)
 		debate(t, g, [2][]int{}, [2]bool{})
 		vote(g, 1, 1, 2, 2)

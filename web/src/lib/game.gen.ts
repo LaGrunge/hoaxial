@@ -53,6 +53,13 @@ export interface Thesis {
   hooks: string[]; // a circumstance that helps each side, indexed by Side
   art: string; // the name of the illustration
 }
+/**
+ * Trick explains a fallacy.
+ */
+export interface Trick {
+  text: string;
+  example: string;
+}
 
 //////////
 // source: deal.go
@@ -188,6 +195,7 @@ export interface SpeechMark {
  */
 export interface TrickResult {
   name?: string; // empty if it was not used
+  text?: string; // what the fallacy means
   hits: number /* int */;
   success: boolean;
 }
@@ -196,7 +204,7 @@ export interface TrickResult {
  */
 export interface Result {
   winner: Side;
-  tie?: string; // equal tokens: "facts" or "deck" decided
+  tie?: string; // equal tokens: "facts", "speech" or "deck" decided
   votes: number /* int */[]; // verdict tokens of the judges
   bonus: number /* int */[]; // verdict tokens of the table
   speech: number /* int */[];

@@ -5,6 +5,7 @@
   import Guide from "./Guide.svelte";
   import Intro from "./Intro.svelte";
   import Win from "./Win.svelte";
+  import Stakes from "./Stakes.svelte";
   import Status from "./Status.svelte";
   import CaseMove from "./moves/Case.svelte";
   import CardsMove from "./moves/Cards.svelte";
@@ -191,6 +192,7 @@
           <p class="banner">{t("paused")}</p>
         {:else}
           <Guide {me} />
+          {#if table.phase === "speech" || table.phase === "vote"}<Stakes {me} />{/if}
           {#if speech}<p class="fresh"><strong>{t("mySpeech", ...speech)}</strong> {t(mySide >= 0 && table.result!.tricks[mySide].name ? (table.result!.tricks[mySide].success ? "myTrickWorked" : "myTrickCaught") : "myTrickNone")}</p>{/if}
           {#if table.phase === "speech"}{#each me.returned ?? [] as c (c.text)}<p class="fresh"><strong>{t("returned", x(c.name))}</strong> {t("returnedWhy", t(c.kind as Key).toLowerCase())}</p>{/each}{/if}
           {#if me.heard !== undefined && me.mine !== undefined}<p class="fresh"><strong>{t("yourFact", x(table.cards![me.mine].name))}</strong> {t(me.heard ? "factHeard" : "factUnheard")}</p>{/if}

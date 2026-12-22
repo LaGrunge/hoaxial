@@ -1,10 +1,10 @@
 <script lang="ts">
   import Thesis from "../Thesis.svelte";
-  import type { Ballot, PlayerView } from "../lib/game.gen";
-  import { t, x, type Key } from "../lib/i18n.svelte";
+  import type { Ballot, PlayerView, Trick } from "../lib/game.gen";
+  import { quote, t, x, type Key } from "../lib/i18n.svelte";
   import type { Room } from "../lib/net.svelte";
 
-  let { room, me, tricks }: { room: Room; me: PlayerView; tricks: Record<string, string> } = $props();
+  let { room, me, tricks }: { room: Room; me: PlayerView; tricks: Record<string, Trick> } = $props();
   const table = $derived(me.table);
   const own = $derived(table.debaters.indexOf(me.you));
   const judge = $derived(own < 0);
@@ -58,10 +58,10 @@
     {/each}
   </div>
   {#if callSide >= 0}
-    {#each Object.entries(tricks) as [name, text] (name)}
+    {#each Object.entries(tricks) as [name, k] (name)}
       <label class="check">
         <input type="radio" name="trick" value={name} bind:group={trick} />
-        <span><strong>{x(name)}.</strong> {x(text)}</span>
+        <span><strong>{x(name)}.</strong> {x(k.text)}{#if trick === name}<small><em>{t("forExample", quote(x(k.example)))}</em></small>{/if}</span>
       </label>
     {/each}
   {/if}

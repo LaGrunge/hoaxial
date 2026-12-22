@@ -187,6 +187,7 @@ body:has(.tv) { background: linear-gradient(var(--sky) 50%, var(--wall) 50%); ov
 .total { display: flex; align-items: center; justify-content: center; gap: 1.2cqw; max-width: 100%; }
 .box b { min-width: 0; font: 800 2cqw / 1.2 var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .box em { font: 800 3.6cqw / 1 var(--display); }
+.box .means { margin: 0; font-size: 1.15cqw; line-height: 1.15; text-wrap: balance; }
 .slot { position: absolute; inset: 0.9cqw 18% auto; height: 0.8cqw; border-radius: 0.5cqw; background: var(--ink); outline: 0.15cqw solid var(--leaf); }
 .token { position: absolute; top: 0.4cqw; width: 2.2cqw; aspect-ratio: 1; border-radius: 50%; background: var(--leaf); border: 0.3cqw solid var(--ink); animation: token 0.5s calc(var(--d) * var(--k) * 1s) cubic-bezier(0.5, 0, 0.9, 0.7) both; }
 .after { grid-column: 1 / 3; display: grid; grid-template-columns: 2fr 3fr; gap: 1.6cqw; }

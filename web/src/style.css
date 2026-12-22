@@ -113,6 +113,7 @@ header .me b { overflow: hidden; text-overflow: ellipsis; }
 .dock { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 -1rem; padding: 0.6rem 1rem; background: var(--wall); border-top: 3px solid var(--ink); }
 .dock p { flex: 1 0 100%; font-weight: 700; }
 .dock button { flex: 1; width: auto; }
+.dock .main { flex: 2; }
 .fresh { background: var(--lit); padding: 0.7rem 1rem; box-shadow: 3px 4px 0 var(--shade); rotate: -0.6deg; animation: land 0.35s ease-out; }
 .curtained.strip { grid-template-columns: 48px 1fr; padding: 0.35rem 0.6rem; rotate: none; }
 .strip small, .hint { font-weight: 600; }

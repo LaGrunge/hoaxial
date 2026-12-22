@@ -33,7 +33,7 @@
 .vacant { background: var(--leaf); padding: 0.12em 0.6em; border-radius: 0.35cqw; font-weight: 700; }
 .plane { position: absolute; left: 5.6cqw; top: 3cqw; width: 3.6cqw; z-index: 4; pointer-events: none; }
 .plane svg { display: block; fill: var(--leaf); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; transform: scaleX(var(--flip)); }
-.scraps { inset: 0; z-index: 4; pointer-events: none; }
+.scraps { inset: 0; z-index: 1; pointer-events: none; }
 .scraps i { position: absolute; top: -3cqw; width: 1.5cqw; height: 2.1cqw; background: var(--leaf); }
 .scraps i:nth-child(3n) { background: var(--lit); }
 .scraps i:nth-child(4n) { background: var(--sky); }

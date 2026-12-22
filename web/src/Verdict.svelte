@@ -33,8 +33,10 @@
       <span>{t("tokens", r.votes[s], r.bonus[s])}</span>
       <span>{t("speechTokens", r.speech[s], r.speech[0] + r.speech[1])}</span>
       <span>
-        {#if r.tricks[s].name}{t("trickWas", x(r.tricks[s].name!))}, {t(r.tricks[s].success ? "trickWorked" : "trickCaught")}{:else}{t("trickHidden")}{/if}{#if r.broken[s]}. {t("brokenWas")}{/if}
+        {#if r.tricks[s].name}{t("trickWas", x(r.tricks[s].name!))}, {t(r.tricks[s].success ? "trickWorked" : "trickCaught")}{:else}{t("trickHidden")}{/if}
       </span>
+      {#if r.tricks[s].text}<small class="means">{x(r.tricks[s].text!)}</small>{/if}
+      {#if r.broken[s]}<span>{t("brokenWas")}</span>{/if}
     </div>
   {/each}
 </div>
@@ -42,7 +44,7 @@
   <div class="leaf note slap" style:--d={2.7}><b>{t("outcome")}</b> {x(r.outcome)}{#if table.compared}<br /><strong>{t("agreed", table.agreed, table.compared)}</strong>{/if}</div>
   <div class="leaf note slap" style:--d={3}>
     <b>{t("raised", r.raised.map(x).join(", "))}</b>
-    {#if r.tie}<strong>{t(r.tie === "facts" ? "tieFacts" : "tieDeck")}</strong><br />{/if}
+    {#if r.tie}<strong>{t(r.tie === "facts" ? "tieFacts" : r.tie === "speech" ? "tieSpeech" : "tieDeck")}</strong><br />{/if}
     {#if r.marks?.length}{t("marks")}: {r.marks.map((m) => `${table.players[m.judge]} ${m.tokens[0]}:${m.tokens[1]}`).join(", ")}{/if}
   </div>
 </div>

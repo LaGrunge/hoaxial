@@ -1,12 +1,12 @@
 <script lang="ts">
   import Card from "../Card.svelte";
   import Thesis from "../Thesis.svelte";
-  import type { PlayerView } from "../lib/game.gen";
+  import type { PlayerView, Trick } from "../lib/game.gen";
   import { avatar } from "../lib/people";
-  import { t, x } from "../lib/i18n.svelte";
+  import { quote, t, x } from "../lib/i18n.svelte";
   import type { Room } from "../lib/net.svelte";
 
-  type Props = { room: Room; me: PlayerView; marked: number[]; trickMarked: boolean; tricks: Record<string, string> };
+  type Props = { room: Room; me: PlayerView; marked: number[]; trickMarked: boolean; tricks: Record<string, Trick> };
   let { room, me, marked, trickMarked, tricks }: Props = $props();
   const table = $derived(me.table);
   const side = $derived(table.debaters.indexOf(me.you));
@@ -26,6 +26,19 @@
   let ticked = $state([...marked]);
   // svelte-ignore state_referenced_locally
   let trickTicked = $state(trickMarked);
+  // A fact said aloud but not marked is lost, so the end of a speech asks about each one.
+  let asking = $state<number[]>([]);
+  const asked = $derived(facts.find((c) => c.id === asking[0]));
+  const end = () => room.send({ type: "end", facts: ticked, trick: trickTicked });
+  function finish() {
+    asking = facts.filter((c) => !ticked.includes(c.id)).map((c) => c.id);
+    if (!asking.length) end();
+  }
+  function answer(said: boolean) {
+    if (said) toggle(asking[0]);
+    asking = asking.slice(1);
+    if (!asking.length) end();
+  }
   const mark = () => room.send({ type: "mark", facts: ticked, trick: trickTicked });
   function toggle(id: number) {
     ticked = ticked.includes(id) ? ticked.filter((m) => m !== id) : [...ticked, id];
@@ -40,7 +53,7 @@
 {#if side < 0}
   <details>
     <summary>{t("trickList")}</summary>
-    <ul>{#each Object.entries(tricks) as [name, text] (name)}<li><strong>{x(name)}.</strong> {x(text)}</li>{/each}</ul>
+    <ul>{#each Object.entries(tricks) as [name, k] (name)}<li><strong>{x(name)}.</strong> {x(k.text)}. <em>{t("forExample", quote(x(k.example)))}</em></li>{/each}</ul>
   </details>
 {:else if !through}
   {#if counted.length || me.tricked}
@@ -82,7 +95,10 @@
         <h3>{t("yourTrick")} <small>{t("optional")}</small></h3>
         <div class="leaf trick">
           <h3>{x(me.trick)}</h3>
-          <p>{x(tricks[me.trick] ?? "")}</p>
+          {#if tricks[me.trick]}
+            <p>{x(tricks[me.trick].text)}</p>
+            <p><em>{t("forExample", quote(x(tricks[me.trick].example)))}</em></p>
+          {/if}
           {#if speaking}
             <label class="check">
               <input type="checkbox" bind:checked={trickTicked} onchange={mark} />
@@ -95,6 +111,12 @@
     {/if}
   </div>
   {#if speaking}
-    <div class="dock"><button class="main" onclick={() => room.send({ type: "end", facts: ticked, trick: trickTicked })}>{t("endSpeech")}</button></div>
+    <div class="dock">
+      {#if asked}
+        {#key asked.id}<p role="alert" {@attach (p) => p.parentElement!.scrollIntoView({ block: "end" })}>{t("unmarked", x(asked.name))}</p>{/key}
+        <button class="main" onclick={() => answer(true)}>{t("wasSaid")}</button>
+        <button onclick={() => answer(false)}>{t("notSaid")}</button>
+      {:else}<button class="main" onclick={finish}>{t("endSpeech")}</button>{/if}
+    </div>
   {/if}
 {/if}
